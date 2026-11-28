@@ -1,0 +1,59 @@
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - ./.env
+    container_name: thirds_management_app_back
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+      - /var/www/html/vendor
+      - ${SUPPORTS_LOCALE_FILES_PATH}:/mnt/local-files
+    depends_on:
+      db:
+        condition: service_started
+      firebird_tns:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0.43
+    container_name: thirds_management_app_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: thirds_management_app_db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  firebird_tns:
+    build:
+      context: .
+      dockerfile: docker/firebird/Dockerfile
+    image: thirds_management_firebird:2.5.9
+    container_name: thirds_management_app_firebird_tns
+    restart: unless-stopped
+    environment:
+      FIREBIRD_PASSWORD: masterke
+      TZ: America/Bogota
+    ports:
+      - "3050:3050"
+    volumes:
+      - ${LOCALE_FIREBIRD_PATH}:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - '/opt/firebird/bin/gsec -user SYSDBA -password "$${FIREBIRD_PASSWORD}" -display >/dev/null 2>&1'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  db_data:

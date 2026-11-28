@@ -1,0 +1,28 @@
+#actualizar los permisos dentro del docker
+
+chmod -R 775 storage bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache
+
+#generar los registro de oauth  
+php artisan passport:instal
+
+NOTAS FIREBIRD
+instalar IBExpert y firebird 2.5 (solo cliente), en la imagen IBExpertConfig.png esta la configuracion que debe hacerce
+para conectar a la base de datos del contenedor a parte debe crearse una base de datos en la rutaque se indique en LOCALE_FIREBIRD_PATH
+que es la ruta con la que el archivo se sincronizará en el contenedor
+
+
+
+
+Configurar hook de brevo 
+1 - para generar token brevo (.env: BREVO_WEBHOOK_TOKEN): php -r "echo bin2hex(random_bytes(32)) . PHP_EOL;"
+
+crear webhook en brevo:
+ir a prfil
+intergraciones
+pestaña webhooks
+webhook saliente
+    poner nombre
+    poner la url asignada en la app (api.php) se debe poner la ruta completa, en caso de trabajar en local se puede usar ngrook para generar uan ruta publica
+    en metodo de autenticación seleccionar token y poner el token generado en el paso 1
+    

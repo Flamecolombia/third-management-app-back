@@ -1,0 +1,490 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\PermissionsGroup;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
+
+class RoleSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        $rootRole = Role::create(['name' => 'Root', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
+        $rootUser = User::where('document_number', 'root')->first();
+        $rootUser->assignRole($rootRole);
+        //permission groups
+        $permissionsGroupRole = PermissionsGroup::where('name', 'role')->value('id');
+        $permissionsGroupUser = PermissionsGroup::where('name', 'user')->value('id');
+        $permissionsGroupThird = PermissionsGroup::where('name', 'third')->value('id');
+        $permissionsGroupSupport = PermissionsGroup::where('name', 'support')->value('id');
+        $permissionsGroupThirdType = PermissionsGroup::where('name', 'thirdType')->value('id');
+        $permissionsGroupAuditGroup = PermissionsGroup::where('name', 'auditGroup')->value('id');
+        $permissionsGroupThirdManagement = PermissionsGroup::where('name', 'thirdManagement')->value('id');
+        $permissionsGroupForm = PermissionsGroup::where('name', 'form')->value('id');
+        $permissionsGroupThirdRegistration = PermissionsGroup::where('name', 'thirdRegistration')->value('id');
+        $permissionsGroupThirdCheck = PermissionsGroup::where('name', 'thirdCheck')->value('id');
+        $permissionsGroupDynamicList = PermissionsGroup::where('name', 'dynamicList')->value('id');
+        
+
+
+        /*
+            |--------------------------------------------------------------------------
+            | Role permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'role.list',
+            'caption' => 'Listar Roles',
+            'permissions_group' => $permissionsGroupRole,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'role.create',
+            'caption' => 'Crear Rol',
+            'permissions_group' => $permissionsGroupRole,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'role.update',
+            'caption' => 'Actualizar Rol',
+            'permissions_group' => $permissionsGroupRole,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'role.get',
+            'caption' => 'Consultar Rol',
+            'permissions_group' => $permissionsGroupRole,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'role.delete',
+            'caption' => 'Eliminar Rol',
+            'permissions_group' => $permissionsGroupRole,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | User permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'user.list',
+            'caption' => 'Listar Usuarios',
+            'permissions_group' => $permissionsGroupUser,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'user.create',
+            'caption' => 'Crear Usuario',
+            'permissions_group' => $permissionsGroupUser,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'user.update',
+            'caption' => 'Actualizar Usuario',
+            'permissions_group' => $permissionsGroupUser,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'user.get',
+            'caption' => 'Consultar Usuario',
+            'permissions_group' => $permissionsGroupUser,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'user.delete',
+            'caption' => 'Eliminar Usuario',
+            'permissions_group' => $permissionsGroupUser,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'user.updateProfile',
+            'caption' => 'Actualizar perfil',
+            'permissions_group' => $permissionsGroupUser,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'third.list',
+            'caption' => 'Listar Terceros',
+            'permissions_group' => $permissionsGroupThird,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'third.createInBatch',
+            'caption' => 'Crear Terceros En Lote',
+            'permissions_group' => $permissionsGroupThird,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'third.create',
+            'caption' => 'Crear Tercero',
+            'permissions_group' => $permissionsGroupThird,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'third.update',
+            'caption' => 'Actualizar Tercero',
+            'permissions_group' => $permissionsGroupThird,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'third.get',
+            'caption' => 'Consultar Tercero',
+            'permissions_group' => $permissionsGroupThird,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'third.delete',
+            'caption' => 'Eliminar Tercero',
+            'permissions_group' => $permissionsGroupThird,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Supports permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'support.list',
+            'caption' => 'Listar Soportes',
+            'permissions_group' => $permissionsGroupSupport,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'support.create',
+            'caption' => 'Crear Soporte',
+            'permissions_group' => $permissionsGroupSupport,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'support.update',
+            'caption' => 'Actualizar Soporte',
+            'permissions_group' => $permissionsGroupSupport,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'support.get',
+            'caption' => 'Consultar Soporte',
+            'permissions_group' => $permissionsGroupSupport,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'support.delete',
+            'caption' => 'Eliminar Soporte',
+            'permissions_group' => $permissionsGroupSupport,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third type permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'thirdType.list',
+            'caption' => 'Listar Tipos de Tercero',
+            'permissions_group' => $permissionsGroupThirdType,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdType.create',
+            'caption' => 'Crear Tipos de Tercero',
+            'permissions_group' => $permissionsGroupThirdType,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdType.update',
+            'caption' => 'Actualizar Tipo de Tercero',
+            'permissions_group' => $permissionsGroupThirdType,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'thirdType.get',
+            'caption' => 'Consultar Tipo de Tercero',
+            'permissions_group' => $permissionsGroupThirdType,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdType.delete',
+            'caption' => 'Eliminar Tipo de Tercero',
+            'permissions_group' => $permissionsGroupThirdType,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        /*
+            |--------------------------------------------------------------------------
+            | Audit groups permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'auditGroup.list',
+            'caption' => 'Listar Grupos de Auditoría',
+            'permissions_group' => $permissionsGroupAuditGroup,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'auditGroup.create',
+            'caption' => 'Crear Grupos de Auditoría',
+            'permissions_group' => $permissionsGroupAuditGroup,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'auditGroup.update',
+            'caption' => 'Actualizar Grupo de Auditoría',
+            'permissions_group' => $permissionsGroupAuditGroup,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'auditGroup.get',
+            'caption' => 'Consultar Grupo de Auditoría',
+            'permissions_group' => $permissionsGroupAuditGroup,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'auditGroup.delete',
+            'caption' => 'Eliminar Grupo de Auditoría',
+            'permissions_group' => $permissionsGroupAuditGroup,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third management permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'thirdManagement.list',
+            'caption' => 'Listar Administraciónes de Tercero',
+            'permissions_group' => $permissionsGroupThirdManagement,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdManagement.create',
+            'caption' => 'Crear Administración de Tercero',
+            'permissions_group' => $permissionsGroupThirdManagement,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdManagement.update',
+            'caption' => 'Actualizar Administración de Tercero',
+            'permissions_group' => $permissionsGroupThirdManagement,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'thirdManagement.get',
+            'caption' => 'Consultar Administración de Tercero',
+            'permissions_group' => $permissionsGroupThirdManagement,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdManagement.delete',
+            'caption' => 'Eliminar Administración de Tercero',
+            'permissions_group' => $permissionsGroupThirdManagement,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Form permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'form.list',
+            'caption' => 'Listar Formularios',
+            'permissions_group' => $permissionsGroupForm,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'form.create',
+            'caption' => 'Crear Formulario',
+            'permissions_group' => $permissionsGroupForm,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'form.update',
+            'caption' => 'Actualizar Formulario',
+            'permissions_group' => $permissionsGroupForm,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'form.get',
+            'caption' => 'Consultar Formulario',
+            'permissions_group' => $permissionsGroupForm,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'form.delete',
+            'caption' => 'Eliminar Formulario',
+            'permissions_group' => $permissionsGroupForm,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third Registration permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'thirdRegistration.list',
+            'caption' => 'Listar Altas de Tercero',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdRegistration.create',
+            'caption' => 'Crear Alta de Tercero',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdRegistration.update',
+            'caption' => 'Actualizar Alta de Tercero',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'thirdRegistration.get',
+            'caption' => 'Consultar Alta de Tercero',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdRegistration.delete',
+            'caption' => 'Eliminar Alta de Tercero',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third Check permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'thirdCheck.list',
+            'caption' => 'Listar Checkeos de Tercero',
+            'permissions_group' => $permissionsGroupThirdCheck,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdCheck.create',
+            'caption' => 'Crear Checkeo de Tercero',
+            'permissions_group' => $permissionsGroupThirdCheck,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdCheck.update',
+            'caption' => 'Actualizar Checkeo de Tercero',
+            'permissions_group' => $permissionsGroupThirdCheck,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'thirdCheck.get',
+            'caption' => 'Consultar Checkeo de Tercero',
+            'permissions_group' => $permissionsGroupThirdCheck,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdCheck.delete',
+            'caption' => 'Eliminar Checkeo de Tercero',
+            'permissions_group' => $permissionsGroupThirdCheck,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Dynamic List permissions
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'dynamicList.list',
+            'caption' => 'Listar listas dinámicas',
+            'permissions_group' => $permissionsGroupDynamicList,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'dynamicList.create',
+            'caption' => 'Crear lista dinámica',
+            'permissions_group' => $permissionsGroupDynamicList,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'dynamicList.update',
+            'caption' => 'Actualizar lista dinámica',
+            'permissions_group' => $permissionsGroupDynamicList,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+        
+        Permission::create([
+            'name' => 'dynamicList.get',
+            'caption' => 'Consultar lista dinámica',
+            'permissions_group' => $permissionsGroupDynamicList,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'dynamicList.delete',
+            'caption' => 'Eliminar lista dinámica',
+            'permissions_group' => $permissionsGroupDynamicList,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+    }
+}

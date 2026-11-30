@@ -371,6 +371,7 @@
                             'El documento no existe en el repositorio'
                         );
                     } else {
+                        Log::info('entroaqui');
                         return Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->response($document);
                     }
                 } else {

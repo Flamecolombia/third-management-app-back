@@ -32,6 +32,7 @@
                     's.id',
                     's.code',
                     's.name',
+                    's.has_expiration_date as hasExpirationDate',
                     'template',
                     's.active'
                 )

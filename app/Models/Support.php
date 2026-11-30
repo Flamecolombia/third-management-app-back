@@ -29,4 +29,8 @@ class Support extends Model
         'allowed_extensions' => 'array',
         'allowedExtensions' => 'array',
     ];
+
+    protected $hidden = [
+        'pivot'
+    ];
 }

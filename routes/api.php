@@ -17,6 +17,7 @@ use App\Http\Controllers\{
     ThirdTypeController,
     TnsThirdTypeColumnController,
     DatabaseTableController,
+    ThirdDataEntryProcessController,
 };
 
 /*
@@ -37,6 +38,7 @@ Route::get('/health', function (Request $request) {
 Route::group(["prefix" => "/auth"], function () {
     Route::get('/get-active-token', [AuthController::class, 'getActiveToken'])->name('auth.getActiveToken');
     Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
+    Route::post('/thirdLogin', [AuthController::class, 'thirdLogin'])->name('auth.thirdLogin');
     Route::middleware(['middleware' => 'auth:api'])->post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
 });
 
@@ -114,6 +116,8 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/form"], function () {
     Route::delete('/delete/{id}', [FormController::class, 'delete'])->middleware('permission:form.delete')->name('form.delete');
     Route::get('/get/{id}', [FormController::class, 'get'])->middleware('permission:form.get')->name('form.get');
 });
+//se extrae para la validacionde ambos middlewares
+Route::get('/form/get/{id}', [FormController::class, 'get'])->middleware('auth.api.or.client')->name('form.get');
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdRegistration"], function () {
     Route::get('/list/{form}/{displayAll}/{getSpecific}', [ThirdRegistrationController::class, 'list'])->middleware('permission:thirdRegistration.list')->name('thirdRegistration.list');
@@ -129,8 +133,8 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdCheck"], function 
     Route::put('/update/{id}', [ThirdCheckController::class, 'update'])->middleware('permission:thirdCheck.update')->name('thirdCheck.update');
     Route::delete('/delete/{id}', [ThirdCheckController::class, 'delete'])->middleware('permission:thirdCheck.delete')->name('thirdCheck.delete');
     Route::get('/get/{id}', [ThirdCheckController::class, 'get'])->middleware('permission:thirdCheck.get')->name('thirdCheck.get');
-    Route::get('/getDocument/{id}', [ThirdCheckController::class, 'getDocument'])->name('thirdCheck.getDocument');
 });
+Route::get('/thirdCheck/getDocument/{id}', [ThirdCheckController::class, 'getDocument'])->middleware('auth.api.or.client')->name('thirdCheck.getDocument');
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/databaseTable"], function () {
     Route::get('/list/{databaseTable}/{displayAll}/{getSpecific}', [DatabaseTableController::class, 'list'])->name('databaseTables.list');
@@ -144,6 +148,10 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/dynamicList"], function
     Route::get('/get/{id}', [DynamicListController::class, 'get'])->middleware('permission:dynamicList.get')->name('dynamicList.get');
     Route::post('/getCustomList', [DynamicListController::class, 'getCustomList'])->name('dynamicList.getCustomList');
 });
+Route::post('/dynamicList/getCustomList', [DynamicListController::class, 'getCustomList'])->middleware('auth.api.or.client')->name('dynamicList.getCustomList');
 
+Route::group(['middleware' => 'client.auth' , "prefix" => "/thirdDataEntryProcess"], function () {
+    Route::get('/getData/{nit}/{code}', [ThirdDataEntryProcessController::class, 'getData'])->name('thirdDataEntryProcess.getData');
+});
 //route to brevo hook
 //Route::post('/webhooks/brevo', [BrevoWebhookController::class, 'handle']);

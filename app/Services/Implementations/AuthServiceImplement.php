@@ -1,13 +1,14 @@
 <?php
     namespace App\Services\Implementations;
     use App\Services\Interfaces\AuthServiceInterface;
-    use Illuminate\Support\Facades\{Hash, Auth};
+    use Illuminate\Support\Facades\{Hash, Auth, Http, Log};
     use Symfony\Component\HttpFoundation\Response;
     use App\Models\{
         OauthClient,
         User,
         OauthAccessToken,
-    };
+        ThirdRegistration,
+};
 
     class AuthServiceImplement implements AuthServiceInterface{
 
@@ -164,7 +165,83 @@
                     'message' => [
                         [
                             'text' => 'Se ha presentado un error en el servicio',
-                            'detail' => 'Por favor, contacte con un administrador'.$t->getMessage()
+                            'detail' => 'Por favor, contacte con un administrador'
+                        ]
+                    ]
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+        }
+
+        function thirdLogin(string $code, string $nit){
+            try {
+                $thirdRegistrationCount = ThirdRegistration::where('nit', $nit)
+                ->where('code', $code)
+                ->count();
+
+                if(!empty($thirdRegistrationCount)) {
+                    $grantClient = $this->oauthClient->select(
+                        'id as clientId',
+                        'secret as clientSecret',
+                    )
+                    ->where('password_client', 0)
+                    ->where('personal_access_client', 0)
+                    ->where('revoked', 0)
+                    ->first();
+
+                    if (!empty($grantClient)) {
+                        $clientId = $grantClient->clientId;
+                        $clientSecret = $grantClient->clientSecret;
+                        $response = Http::asForm()->post(config('app.url') . '/oauth/token', [
+                            'grant_type'    => 'client_credentials',
+                            'client_id'     => $clientId,
+                            'client_secret' => $clientSecret,
+                            'scope' => '*',
+                        ]);
+
+                        $data = $response->json();
+                        $accessToken = $data['access_token'] ?? null;
+
+                        if(!is_null($accessToken)) {
+                            return response()->json([
+                                'token' => $accessToken
+                            ], Response::HTTP_OK);
+                        } else {
+                            return response()->json([
+                                'message' => [
+                                    [
+                                        'text' => 'No se ha podido iniciar la sesión',
+                                        'detail' => 'El token no puedo ser generado'
+                                    ]
+                                ]
+                            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                        }
+                    } else {
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'No se ha podido iniciar la sesión',
+                                    'detail' => 'No se encontró un cliente válido, por favor, contacte con un administrador'
+                                ]
+                            ]
+                        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                    }
+                    
+                } else {
+                    return response()->json([
+                        'message' => [
+                            [
+                                'text' => 'No se ha podido iniciar la sesión',
+                                'detail' => 'No se encontró un proceso con los datos ingresados'
+                            ]
+                        ]
+                    ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                }
+            } catch (\Throwable $t) {
+                return response()->json([
+                    'message' => [
+                        [
+                            'text' => 'Se ha presentado un error en el servicio',
+                            'detail' => 'Por favor, contacte con un administrador'
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

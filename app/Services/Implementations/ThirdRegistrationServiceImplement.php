@@ -10,9 +10,7 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
     use App\Models\{
         AuditGroupThirdRegistration,
         FormThirdRegistration,
-        FormThirdType,
         SupportThirdRegistration,
-        SupportThirdType,
         ThirdCheckThirdRegistration,
         ThirdRegistration,
         ThirdTypeThirdRegistration,

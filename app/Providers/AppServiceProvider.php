@@ -10,6 +10,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Third;
 use App\Observers\GlobalObserver;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Tokens  client_credentials: 1 hora
+        Passport::tokensExpireIn(now()->addHour());
+
+        // Tokens personales de usuarios: se mantienen 1 año
+        Passport::personalAccessTokensExpireIn(now()->addWeek());
+
         // Registrar el observador para cada modelo
         User::observe(GlobalObserver::class);
         MenuGroup::observe(GlobalObserver::class);

@@ -32,5 +32,6 @@ class Form extends Model
      * @var array<int, string>
      */
     protected $hidden = [
+        'pivot'
     ];
 }

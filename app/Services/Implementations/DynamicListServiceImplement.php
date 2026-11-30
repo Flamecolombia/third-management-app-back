@@ -43,7 +43,7 @@
                             ELSE "Base de datos desconocida"
                         END,
                         ")"
-                    ) AS `databaseTable`'),
+                    ) as `databaseTable`'),
                     'dl.active'
                 )
                 ->join('database_tables as dt', 'dl.database_table', '=', 'dt.id')

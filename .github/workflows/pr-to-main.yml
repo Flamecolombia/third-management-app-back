@@ -1,0 +1,17 @@
+name: Enforce PR to main from develop
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  check-source-branch:
+    name: Validate source branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require PR from develop
+        if: github.head_ref != 'develop'
+        run: |
+          echo "::error::Los PR hacia main solo pueden venir de la rama develop."
+          exit 1

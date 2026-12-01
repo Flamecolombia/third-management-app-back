@@ -1,0 +1,62 @@
+name: Deploy API
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  deploy:
+    name: Deploy (${{ github.ref_name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pad empty text files (FTPS compatibility)
+        run: |
+          find . -type f -empty \
+            ! -path './.git/*' \
+            ! -path './.github/*' \
+            ! -name '*.key' \
+            ! -name '*.ico' \
+            ! -name '*.png' \
+            ! -name '*.jpg' \
+            ! -name '*.jpeg' \
+            ! -name '*.gif' \
+            ! -name '*.webp' \
+            -exec sh -c 'printf "\n" >> "$1"' _ {} \;
+
+      - name: Sync files to server
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER_NAME }}
+          username: ${{ secrets.FTP_USER_NAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: loose
+          server-dir: ./
+          state-name: .ftp-deploy-sync-state-${{ github.ref_name }}.json
+          dangerous-clean-slate: false
+          log-level: verbose
+          local-dir: ./
+          exclude: |
+            .git/**
+            **/.git/**
+            **/.github/**
+            **/vendor/**
+            **/node_modules/**
+            **/.env*
+            **/tests/**
+            **/docker/**
+            docker-compose.yml
+            Dockerfile
+            .editorconfig
+            phpunit.xml
+            **/storage/*.key
+            **/storage/logs/**
+            

@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => ['http://localhost:9000', 'http://localhost:8080', 'https://flamecol.cloud', 'https://third.flamecol.cloud'],
 
     'allowed_origins_patterns' => [],
 

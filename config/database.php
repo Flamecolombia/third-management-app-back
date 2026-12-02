@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Str;
 
-$currentYear = date("Y");
+$firebirdDatabase = env('DB_FIREBIRD_TNS_DATABASE_PRE').date('Y').env('DB_FIREBIRD_TNS_DATABASE_SUF');
 
 return [
 
@@ -101,7 +101,7 @@ return [
             'driver'   => 'firebird',
             'host'     => env('DB_FIREBIRD_TNS_HOST', 'firebird_tns'),
             'port'     => env('DB_FIREBIRD_TNS_PORT', '3050'),
-            'database' => env('DB_FIREBIRD_TNS_DATABASE', '/data/firebird_'.$currentYear.'.gdb'),
+            'database' => $firebirdDatabase,
             'username' => env('DB_FIREBIRD_TNS_USERNAME', 'SYSDBA'),
             'password' => env('DB_FIREBIRD_TNS_PASSWORD', 'masterke'), #se elimina la "y" para evitar conflictos por tamaño maximo de configuracion
             'charset'  => env('DB_FIREBIRD_TNS_CHARSET', 'UTF8'),

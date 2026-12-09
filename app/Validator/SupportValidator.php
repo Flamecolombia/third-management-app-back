@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Validator;
                 'maxSize' => 'required|integer|min:10|max:10240',
                 'template' => 'nullable|file|max:1024',
                 'observation' => 'nullable|max:600',
+                'hasIssueDate' => 'required|boolean',
                 'hasExpirationDate' => 'required|boolean',
                 'active' => 'required|boolean',
             ];
@@ -49,6 +50,8 @@ use Illuminate\Support\Facades\Validator;
                 'observation.max' => 'La observacion debe tener un máximo de 600 caracteres',
                 'hasExpirationDate.required' => 'Debe indicar si el soporte maneja fecha de expiración',
                 'hasExpirationDate.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el soporte maneja fecha de expiración (true, false, 0, 1, "0" o "1")',
+                'hasIssueDate.required' => 'Debe indicar si el soporte maneja fecha de expedición',
+                'hasIssueDate.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el soporte maneja fecha de expedición (true, false, 0, 1, "0" o "1")',
                 'active.required' => 'Debe indicar si el soporte se encuentra activo o inactivo',
                 'active.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el soporte se encuentra activo o inactivo (true, false, 0, 1, "0" o "1")',
             ];

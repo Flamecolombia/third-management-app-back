@@ -60,6 +60,19 @@ class ThirdType extends Model
         ]);
     }
 
+    public function auditGroups()
+    {
+        return $this->belongsToMany(
+            AuditGroup::class,
+            'audit_groups_third_types',
+            'third_type',
+            'audit_group'
+        )->select([
+            'audit_groups.id',
+            'audit_groups.name',
+        ]);
+    }
+
     public function tnsThirdTypeColumns()
     {
         return $this->belongsToMany(

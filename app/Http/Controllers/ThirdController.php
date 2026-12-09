@@ -15,9 +15,9 @@ class ThirdController extends Controller
         $this->service = $service;
     }
 
-    function list(int $displayAll, string $type, string $third, string $origin, string $startDate, string $finalDate)
+    function list(string $third, int $displayAll, int $getSpecific)
     {
-        return $this->service->list($displayAll, $type, $third, $origin, $startDate, $finalDate);
+        return $this->service->list($third, $displayAll, $getSpecific);
     }
 
     function create()
@@ -38,10 +38,5 @@ class ThirdController extends Controller
     function get(int $id)
     {
         return $this->service->get($id);
-    }
-
-    function createInBatch()
-    {
-        return $this->service->createInBatch($this->request->all());
     }
 }

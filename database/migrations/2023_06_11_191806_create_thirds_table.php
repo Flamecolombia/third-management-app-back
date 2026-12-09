@@ -13,12 +13,12 @@ return new class extends Migration
     {
         Schema::create('thirds', function (Blueprint $table) {
             $table->bigIncrements('id')->unsigned();
-            $table->string('nit', 50)->collation('utf8mb4_unicode_ci')->unique();
+            $table->string('nit', 50)->unique('unique_nit')->collation('utf8mb4_unicode_ci');
             $table->string('name', 200)->collation('utf8mb4_unicode_ci');
-            $table->boolean('customer')->default(0);
-            $table->boolean('associated')->default(0);
-            $table->boolean('contractor')->default(0);
+            $table->unsignedBigInteger('tns_id')->unique()->nullable();
+            $table->unsignedBigInteger('user')->unique()->nullable();
             $table->boolean('active')->default(1);
+            $table->foreign('user')->references('id')->on('users');
             $table->timestamps();
         });
     }

@@ -1,5 +1,6 @@
 <?php
     namespace App\Validator;
+
     use Illuminate\Support\Facades\Validator;
 
     class ThirdValidator{
@@ -16,10 +17,8 @@
             return[
                 'nit' => 'required|min:2|max:50|unique:thirds,nit,'.$this->data['id'],
                 'name' => 'required|min:4|max:200|unique:thirds,name,'.$this->data['id'],
-                'customer' => 'required',
-                'associated' => 'required',
-                'contractor' => 'required',
-                'active' => 'required|boolean'
+                'tnsThird' => 'nullable|integer|unique:thirds,tns_id,'.$this->data['id'].'|exists:'.config('envvars.tns_connection').'.TERCEROS,TERID',
+                'user' => 'nullable|integer|exists:users,id|unique:thirds,user,'.$this->data['id'],
             ];
         }
 
@@ -33,11 +32,12 @@
                 'name.unique' => 'El nombre "'.$this->data['name'].'", ya existe',               
                 'name.min' => 'El nombre debe tener un mínimo de 4 caracteres',
                 'name.max' => 'El nombre debe tener un máximo de 200 caracteres',
-                'active.required' => 'Debe indicar si el usuario se encuentra activo o inactivo',
-                'active.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el usuario se encuentra activo o no (true, false, 0, 1, "0" o "1")',
-                'customer.required' => 'Debe indicar si el tercero es de tipo cliente o no',
-                'associated.required' => 'Debe indicar si el tercero es de tipo asociado o no',
-                'contractor.required' => 'Debe indicar si el tercero es de tipo contratista o no'
+                'tnsThird.integer' => 'El tercero TNS ingresado tiene un tipo de dato inválido',
+                'tnsThird.unique' => 'El tercero TNS ingresado ya esta relacionado a otro tercero',
+                'tnsThird.exists' => 'El tercero TNS ingresado no existe en TNS',
+                'user.integer' => 'El usuario ingresado tiene un tipo de dato inválido',
+                'user.unique' => 'El usuario ingresado ya esta relacionadoa otro tercero',
+                'user.exists' => 'El usuario ingresado no existe',
             ];
         }
     }

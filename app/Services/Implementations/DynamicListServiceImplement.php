@@ -153,7 +153,6 @@
                     $sql->database_table = $dynamicList['databaseTable'];
                     $sql->active = $dynamicList['active'];
                     DatabaseTableDynamicList::where('dynamic_list', $id)->delete();
-                    Log::info($dynamicList);
                     if(isset($dynamicList['filters']) && count($dynamicList['filters']) > 0) {
                         $filters = collect($dynamicList['filters'])->map(fn($value) => [
                             'dynamic_list' => $id,
@@ -311,9 +310,11 @@
                     'dt.label as labelColumn',
                     'dt.value as valueColumn',
                     'dt.active_column as activeColumn',
+                    'dt.active_type as activeType',
                     'dt.active_true_value as activeTrueValue',
                     'dt.active_false_value as activeFalseValue',
-                    'dt.connection as connection'
+                    'dt.connection as connection',
+                    'dl.name as dynamicListName'
                 )
                 ->from('dynamic_lists as dl')
                 ->join('database_tables as dt', 'dl.database_table', 'dt.id')
@@ -325,28 +326,74 @@
 
                 $label = trim($metadata->labelColumn);
                 $value = trim($metadata->valueColumn);
-                $activeColumn =  trim($metadata->activeColumn ?? '');;
+                $activeColumn =  trim($metadata->activeColumn ?? '');
+                $activeType = trim($metadata->activeType ?? '');
                 $activeTrueValue = trim($metadata->activeTrueValue ?? '');
+                $dynamicListName = $metadata->dynamicListName;
 
+                $activeTypesConvertions = [
+                    'int' => 'FILTER_VALIDATE_INT',
+                    'bool' => 'FILTER_VALIDATE_BOOLEAN',
+                ];
+
+                $filters = DatabaseTableDynamicList::from('database_tables_dynamic_lists as dtdl')
+                ->select(
+                    'dt.table_name as joinedTable',
+                    'dtdl.id as filterReference'
+                )
+                ->join('database_tables as dt', 'dtdl.database_table','dt.id')
+                ->where('dtdl.dynamic_list', $dynamicList)
+                ->get();
+                $whereConditions = [];
+                foreach ($filters as $filter) {
+                    $conditionValue = $data['filters'][$filter['filterReference']] ?? '';
+                    $whereConditions[] = [
+                        'condition' => 'mt.'.$filter['joinedTable'],
+                        'value' => $conditionValue,
+                    ];
+                }
+                $activeSelect = !empty($activeColumn) 
+                ? 'mt.' . strtoupper($activeColumn) . ' as ' . $activeColumn 
+                : DB::raw('1 as "ACTIVE"');
                 $sql = DB::connection($connection)
                 ->table($mainTable. ' as mt')
                 ->select(
-                    $label.' as label',
-                    $value.' as value'
+                    'mt.'.$label.' as label',
+                    'mt.'.$value.' as value',
+                    $activeSelect
                 )
-                ->when(!empty($activeColumn), function ($query) use ($activeColumn, $activeTrueValue) {
+                ->when(!empty($activeColumn), function ($query) use ($activeColumn, $activeTrueValue, $activeType, $activeTypesConvertions) {
+                    $activeTrueValue = $activeType == 'str' ? strval($activeTrueValue) : filter_var($activeTrueValue, constant($activeTypesConvertions[$activeType]));
                     return $query->where('mt.'.$activeColumn , $activeTrueValue);
                 })
+                ->when(count($whereConditions) > 0, function ($query) use ($whereConditions) {
+                    foreach ($whereConditions as $condition) {
+                        return $query->where($condition['condition'], $condition['value']);
+                    }
+                })
                 ->get();
+
+                $activeColumName = 'active';
+                $activeColumValue = 1;
+                if(count($sql) > 0) {
+                    $first = $sql->first();
+                    $attributes = $first ? get_object_vars($first) : [];
+                    $activeColumName = array_key_last($attributes);
+                    $activeColumValue = $attributes[$activeColumName];
+                }
                 return response()->json([
-                    'data' => $sql
+                    'data' => [
+                        'data' => $sql,
+                        'activeLabel' => $activeColumName,
+                        'activeValue' => $activeColumValue,
+                    ]
                 ], Response::HTTP_OK);
             } catch (\Throwable $e) {
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Se ha presentado un error al buscar los datos de listas dinámicas',
-                            'detail' => $e->getMessage()// 'Por favor, informe a un administrador'
+                            'text' => 'Se ha presentado un error al cargar la lista dinámica ('.$dynamicListName.')',
+                            'detail' => 'Por favor, informe a un administrador'.$e->getMessage()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

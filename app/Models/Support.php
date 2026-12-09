@@ -19,6 +19,7 @@ class Support extends Model
         'max_size',
         'template',
         'observation',
+        'has_issue_date',
         'has_expiration_date',
         'active',
         'created_at',

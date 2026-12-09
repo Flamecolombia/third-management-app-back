@@ -16,7 +16,8 @@ return new class extends Migration
             $table->unsignedBigInteger('third_registration');
             $table->unsignedBigInteger('support');
             $table->string('file', 200);
-            $table->date('expiration_date');
+            $table->date('issue_date')->date()->nullable();
+            $table->date('expiration_date')->date()->nullable();
             $table->foreign('support')->references('id')->on('supports');
             $table->foreign('third_registration')->references('id')->on('third_registrations');
             $table->unique(['support', 'third_registration'], 'support_third_registration');

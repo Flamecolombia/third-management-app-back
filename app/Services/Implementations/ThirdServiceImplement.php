@@ -2,79 +2,87 @@
     namespace App\Services\Implementations;
     use App\Services\Interfaces\ThirdServiceInterface;
     use Symfony\Component\HttpFoundation\Response;
-    use App\Models\{ Third };
+    use App\Models\{ Third, TnsThird, TnsThirdTypeColumn};
     use App\Validator\ThirdValidator;
-    use App\Validator\ThirdFileValidator;
-    use App\Validator\ThirdBasicValidator;
-    use App\Traits\Commons;
+    use App\Traits\{
+        Commons,
+        ThirdUtils
+    };
     use Illuminate\Support\Facades\DB;
-    
+use Illuminate\Support\Facades\Log;
+
     class ThirdServiceImplement implements ThirdServiceInterface {
 
-        use Commons;
+        use Commons, ThirdUtils;
 
         private $third;
         private $validator;
-        private $fileValidator;
-        private $basicValidator;
 
-        function __construct(ThirdValidator $validator, ThirdFileValidator $fileValidator, ThirdBasicValidator $basicValidator){
+        function __construct(ThirdValidator $validator){
             $this->third = new Third;
             $this->validator = $validator;
-            $this->fileValidator = $fileValidator;
-            $this->basicValidator = $basicValidator;
         }    
 
-        function list(int $displayAll, string $type, string $third, string $origin, string $startDate, string $finalDate){
+        function list(string $third, int $displayAll, int $getSpecific){
             try {
-                /* $type = urldecode($type) === 'CU' ? 'customer' : (urldecode($type) === 'AS' ? 'associated' : (urldecode($type) === 'CO' ? 'contractor' : null));
-                $third = explode(',', $third);
-                $origin = !empty(trim(urldecode($origin))) ? $origin : null;
-                $startDate = urldecode($startDate);
-                $finalDate = explode(',', $finalDate);
-                //get pendings conveyors to settle
-                if ($origin === 'FS') {
-                    $conveyors = $this->ticket::select(DB::Raw('GROUP_CONCAT(DISTINCT conveyor_company) as ids'))
-                        ->whereBetween('date', [$startDate, $finalDate])
-                        ->where(function ($query) {
-                            $query->where('type', 'D')
-                                ->orWhere('type', 'C')
-                                ->orWhere('type', 'V');
-                        })
-                        ->whereNull('freight_settlement')
-                        ->whereNotNull('conveyor_company')
-                        ->first();
-                    if($conveyors !== null) {
-                        $third = explode(',', $conveyors->ids);
-                    }
-                }
-                $sql = $this->third->select(
+                $sql = collect();
+
+                DB::connection('mysql')
+                ->table('thirds')
+                ->select([
                     'id',
+                    'tns_id as tnsThird',
                     'nit',
                     'name',
                     'active',
-                    'customer',
-                    'associated',
-                    'contractor',
-                    'active'
-                )
-                    ->when($displayAll === 0 && $type === null && $origin === null, function ($query) use ($third)  {
-                        return $query->where('active', 1)
-                            ->orWhereIn('id', $third);
-                            
-                    })
-                    ->when($displayAll === 0 && $type !== null && $origin === null, function ($query) use ($type, $third)  {
-                        return $query->where(function ($query) use($type) {
-                            $query->where($type, 1)
-                                ->where('active', 1);
-                        })->orWhereIn('id', $third);
-                    })
-                    ->when($origin !== null, function ($query) use ($third)  {
-                        return $query->whereIn('id', $third);
-                    })
-                    ->orderBy('name')
-                    ->get(); */
-                $sql = [];
+                    DB::Raw('0 as hasTns')
+                ])
+                ->orderBy('id')
+                ->chunk(200, function ($thirds) use ($sql) {
+
+                    $tnsIds = $thirds
+                        ->pluck('tnsThird')
+                        ->filter()
+                        ->unique()
+                        ->values();
+
+                    $tnsThirds = DB::connection(Config('envvars.tns_connection'))
+                        ->table('TERCEROS')
+                        ->select([
+                            'TERID',
+                            'NIT',
+                            'NOMBRE',
+                            'INACTIVO',
+                        ])
+                        ->whereIn('TERID', $tnsIds)
+                        ->get()
+                        ->keyBy('TERID');
+
+                    $mapped = $thirds->map(function ($third) use ($tnsThirds) {
+    
+                        $tnsThird = $tnsThirds->get($third->tnsThird);
+
+                        $third->nit = $tnsThird
+                            ? $tnsThird->NIT
+                            : $third->nit;
+
+                        $third->name = $tnsThird
+                            ? $tnsThird->NOMBRE
+                            : $third->name;
+
+                        $third->hasTns = $tnsThird
+                            ? 1
+                            : 0;
+
+                        $third->active = $tnsThird
+                            ? ($tnsThird->INACTIVO === 'S' ? 0 : 1)
+                            : $third->active;
+
+                        return $third;
+                    });
+
+                    $sql->push(...$mapped);
+                });
                 if (count($sql) > 0){
                     return response()->json([
                         'data' => $sql
@@ -90,7 +98,6 @@
                     ], Response::HTTP_NOT_FOUND);
                 }
             } catch (\Throwable $e) {
-                //dd($e->getMessage());
                 return response()->json([
                     'message' => [
                         [
@@ -101,7 +108,6 @@
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }
         }
-
 
         function create(array $third){
             try {
@@ -114,10 +120,8 @@
                 $this->third::create([
                     'nit' => $third['nit'],
                     'name' => $third['name'],
-                    'customer' => $third['customer'],
-                    'associated' => $third['associated'],
-                    'contractor' => $third['contractor'],
-                    'active' => $third['active']
+                    'tns_id' => $third['tnsThird'],
+                    'user' => $third['user'],
                 ]);
                 return response()->json([
                     'message' => [
@@ -132,7 +136,7 @@
                     'message' => [
                         [
                             'text' => 'Advertencia al registrar el tercero',
-                            'detail' => 'Si este problema persiste, contacte con un administrador'
+                            'detail' => 'Si este problema persiste, contacte con un administrador'.$e->getMessage()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -149,12 +153,10 @@
                 }
                 $sql = $this->third::find($id);
                 if(!empty($sql)) {
-                    $sql->name = $third['name'];
                     $sql->nit = $third['nit'];
-                    $sql->customer = $third['customer'];
-                    $sql->associated = $third['associated'];
-                    $sql->contractor = $third['contractor'];
-                    $sql->active = $third['active'];
+                    $sql->name = $third['name'];
+                    $sql->tns_id = $third['tnsThird'];
+                    $sql->user = $third['user'];
                     $sql->save();
                     return response()->json([
                         'message' => [
@@ -238,15 +240,34 @@
                     'id',
                     'nit',
                     'name',
-                    'customer',
-                    'associated',
-                    'contractor',
+                    'tns_id as tnsThird',
+                    'user',
                     'active'
                 )
-                    ->where('id', $id)   
-                    ->first();
+                ->where('id', $id)   
+                ->first();
                 if(!empty($sql)) {
+                    if(!is_null($sql->tnsThird)) {
+                        $tnsThirdTypesColumns = TnsThirdTypeColumn::pluck('column')->toArray();
+                        $generalColumns = [
+                            'NIT',
+                            'NOMBRE',
+                            'INACTIVO',
+                        ];
+                        $sqlColumns = array_merge($generalColumns, $tnsThirdTypesColumns);
+                        $tnsThird = TnsThird::select($sqlColumns)
+                        ->where('TERID', $sql->tnsThird)
+                        ->first();
+                        $thirdTypes = $this->getThirdTypes($tnsThird);
+                        $sql->nit = $tnsThird->NIT;
+                        $sql->name = !empty($tnsThird->NOMBRE) ? $tnsThird->NOMBRE : $sql->name;
+                        $sql->active = $tnsThird->INACTIVO === 'S' ? 0 : 1;
+                        $sql->thirdTypes = $thirdTypes;
+                    } else {
+                        $sql->thirdTypes = [];
+                    }
                     return response()->json([
+
                         'data' => $sql
                     ], Response::HTTP_OK);
                 } else {
@@ -264,7 +285,7 @@
                     'message' => [
                         [
                             'text' => 'Se ha presentado un error al buscar el tercero',
-                            'detail' => 'Si este problema persiste, contacte con un administrador'
+                            'detail' => 'Si este problema persiste, contacte con un administrador'.$e->getMessage()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

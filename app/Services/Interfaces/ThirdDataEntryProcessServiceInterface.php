@@ -3,6 +3,8 @@
     
     interface ThirdDataEntryProcessServiceInterface
     {
-        function getData(string $nit, string $code);
+        function list();
+        function get(int $id);
+        function update(array $data, string $ip);
     }
 ?>

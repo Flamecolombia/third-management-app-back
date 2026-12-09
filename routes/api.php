@@ -9,6 +9,7 @@ use App\Http\Controllers\{
     UserController,
     ThirdController,
     AuditGroupController,
+    DatabaseTableColumnController,
     DynamicListController,
     FormController,
     SupportController,
@@ -17,7 +18,9 @@ use App\Http\Controllers\{
     ThirdTypeController,
     TnsThirdTypeColumnController,
     DatabaseTableController,
+    ThirdDataAuditController,
     ThirdDataEntryProcessController,
+    TnsThirdController,
 };
 
 /*
@@ -37,9 +40,10 @@ Route::get('/health', function (Request $request) {
 
 Route::group(["prefix" => "/auth"], function () {
     Route::get('/get-active-token', [AuthController::class, 'getActiveToken'])->name('auth.getActiveToken');
-    Route::post('/login', [AuthController::class, 'login'])->name('auth.login');
-    Route::post('/thirdLogin', [AuthController::class, 'thirdLogin'])->name('auth.thirdLogin');
-    Route::middleware(['middleware' => 'auth:api'])->post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::post('/login', [AuthController::class, 'login'])->name('auth.login');  
+    Route::post('/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::patch('/requestResetPassword', [AuthController::class, 'requestResetPassword'])->name('auth.requestResetPassword');
+    Route::patch('/resetPassword', [AuthController::class, 'resetPassword'])->name('auth.resetPassword');
 });
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/role"], function () {
@@ -64,12 +68,18 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/user"], function () {
 });
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/third"], function () {
-    Route::get('/list/{displayAll}/{type}/{third}/{origin}/{startDate}/{finalDate}', [ThirdController::class, 'list'])->middleware('permission:third.list')->name('third.list');
+    Route::get('/list/{third}/{displayAll}/{getSpecific}', [ThirdController::class, 'list'])->middleware('permission:third.list')->name('third.list');
+    Route::get('/listTns/{third}/{displayAll}/{getSpecific}', [ThirdController::class, 'listTns'])->name('third.listTns');
     Route::post('/create', [ThirdController::class, 'create'])->middleware('permission:third.create')->name('third.create');
     Route::post('/createInBatch', [ThirdController::class, 'createInBatch'])->middleware('permission:third.createInBatch')->name('third.createInBatch');
     Route::put('/update/{id}', [ThirdController::class, 'update'])->middleware('permission:third.update')->name('third.update');
     Route::delete('/delete/{id}', [ThirdController::class, 'delete'])->middleware('permission:third.delete')->name('third.delete');
     Route::get('/get/{id}', [ThirdController::class, 'get'])->middleware('permission:third.get')->name('third.get');
+});
+
+Route::group(['middleware' => 'auth:api' , "prefix" => "/tnsThird"], function () {
+    Route::get('/list/{third}/{displayAll}/{getSpecific}', [TnsThirdController::class, 'list'])->name('tnsThird.list');
+    Route::get('/getData/{tnsThird}', [TnsThirdController::class, 'getData'])->name('tnsThird.getData');
 });
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/support"], function () {
@@ -86,7 +96,7 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/tnsThirdTypeColumn"], f
 });
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdType"], function () {
-    Route::get('/list/{thirdType}/{displayAll}/{getSpecific}/{getSupports}/{getForms}/{getThirdChecks}', [ThirdTypeController::class, 'list'])->middleware('permission:thirdType.list')->name('thirdType.list');
+    Route::get('/list/{thirdType}/{displayAll}/{getSpecific}/{getSupports}/{getForms}/{getThirdChecks}/{getAuditGroups}', [ThirdTypeController::class, 'list'])->middleware('permission:thirdType.list')->name('thirdType.list');
     Route::post('/create', [ThirdTypeController::class, 'create'])->middleware('permission:thirdType.create')->name('thirdType.create');
     Route::put('/update/{id}', [ThirdTypeController::class, 'update'])->middleware('permission:thirdType.update')->name('thirdType.update');
     Route::delete('/delete/{id}', [ThirdTypeController::class, 'delete'])->middleware('permission:thirdType.delete')->name('thirdType.delete');
@@ -116,8 +126,6 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/form"], function () {
     Route::delete('/delete/{id}', [FormController::class, 'delete'])->middleware('permission:form.delete')->name('form.delete');
     Route::get('/get/{id}', [FormController::class, 'get'])->middleware('permission:form.get')->name('form.get');
 });
-//se extrae para la validacionde ambos middlewares
-Route::get('/form/get/{id}', [FormController::class, 'get'])->middleware('auth.api.or.client')->name('form.get');
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdRegistration"], function () {
     Route::get('/list/{form}/{displayAll}/{getSpecific}', [ThirdRegistrationController::class, 'list'])->middleware('permission:thirdRegistration.list')->name('thirdRegistration.list');
@@ -125,6 +133,8 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdRegistration"], fu
     Route::put('/update/{id}', [ThirdRegistrationController::class, 'update'])->middleware('permission:thirdRegistration.update')->name('thirdRegistration.update');
     Route::delete('/delete/{id}', [ThirdRegistrationController::class, 'delete'])->middleware('permission:thirdRegistration.delete')->name('thirdRegistration.delete');
     Route::get('/get/{id}', [ThirdRegistrationController::class, 'get'])->middleware('permission:thirdRegistration.get')->name('thirdRegistration.get');
+    Route::put('/cancel/{id}', [ThirdRegistrationController::class, 'cancel'])->middleware('permission:thirdRegistration.cancel')->name('thirdRegistration.cancel');
+    Route::put('/sendEmail/{id}', [ThirdRegistrationController::class, 'sendEmail'])->middleware('permission:thirdRegistration.sendEmail')->name('thirdRegistration.sendEmail');
 });
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdCheck"], function () {
@@ -133,8 +143,8 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdCheck"], function 
     Route::put('/update/{id}', [ThirdCheckController::class, 'update'])->middleware('permission:thirdCheck.update')->name('thirdCheck.update');
     Route::delete('/delete/{id}', [ThirdCheckController::class, 'delete'])->middleware('permission:thirdCheck.delete')->name('thirdCheck.delete');
     Route::get('/get/{id}', [ThirdCheckController::class, 'get'])->middleware('permission:thirdCheck.get')->name('thirdCheck.get');
+    Route::get('/getDocument/{id}', [ThirdCheckController::class, 'getDocument'])->name('thirdCheck.getDocument');
 });
-Route::get('/thirdCheck/getDocument/{id}', [ThirdCheckController::class, 'getDocument'])->middleware('auth.api.or.client')->name('thirdCheck.getDocument');
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/databaseTable"], function () {
     Route::get('/list/{databaseTable}/{displayAll}/{getSpecific}', [DatabaseTableController::class, 'list'])->name('databaseTables.list');
@@ -148,10 +158,17 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/dynamicList"], function
     Route::get('/get/{id}', [DynamicListController::class, 'get'])->middleware('permission:dynamicList.get')->name('dynamicList.get');
     Route::post('/getCustomList', [DynamicListController::class, 'getCustomList'])->name('dynamicList.getCustomList');
 });
-Route::post('/dynamicList/getCustomList', [DynamicListController::class, 'getCustomList'])->middleware('auth.api.or.client')->name('dynamicList.getCustomList');
 
-Route::group(['middleware' => 'client.auth' , "prefix" => "/thirdDataEntryProcess"], function () {
-    Route::get('/getData/{nit}/{code}', [ThirdDataEntryProcessController::class, 'getData'])->name('thirdDataEntryProcess.getData');
+Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdDataEntryProcess"], function () {
+    Route::get('/list', [ThirdDataEntryProcessController::class, 'list'])->middleware('permission:thirdDataEntryProcess.list')->name('thirdDataEntryProcess.list');
+    Route::get('/get/{id}', [ThirdDataEntryProcessController::class, 'get'])->middleware('permission:thirdDataEntryProcess.get')->name('thirdDataEntryProcess.get');
+    Route::post('/update', [ThirdDataEntryProcessController::class, 'update'])->middleware('permission:thirdDataEntryProcess.update')->name('thirdDataEntryProcess.update');
 });
-//route to brevo hook
-//Route::post('/webhooks/brevo', [BrevoWebhookController::class, 'handle']);
+
+Route::group(['middleware' => 'auth:api' , "prefix" => "/databaseTableColumn"], function () {
+    Route::get('/list/{databaseTableColumn}/{displayAll}/{getSpecific}', [DatabaseTableColumnController::class, 'list'])->name('databaseTableColumn.list');
+});
+
+Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdDataAudit"], function () {
+    Route::get('/list/{getAllStatus}', [ThirdDataAuditController::class, 'list'])->middleware('permission:thirdDataAudit.list')->name('thirdDataAudit.list');
+});

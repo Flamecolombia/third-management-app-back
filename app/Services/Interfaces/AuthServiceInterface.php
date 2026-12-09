@@ -5,7 +5,8 @@
     {
         function getActiveToken();
         function login(string $documentNumber, string $password);
-        function thirdLogin(string $code, string $nit);
-        function logout();  
+        function logout();
+        function requestResetPassword(array $data);
+        function resetPassword(array $data);
     }
 ?>

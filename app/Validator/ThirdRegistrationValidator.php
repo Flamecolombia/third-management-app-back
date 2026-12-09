@@ -16,6 +16,7 @@
             return[
                 'nit' => 'required|min:4|max:150',
                 'email' => 'required|email|min:3|max:200',
+                'name' => 'required|min:4|max:200',
                 'thirdTypes' => 'required|array|min:1',
                 'thirdTypes.*' => 'integer|exists:third_types,id',
                 'supports' => 'required|array|min:1',
@@ -24,8 +25,6 @@
                 'forms.*' => 'integer|exists:forms,id',
                 'thirdChecks' => 'required|array|min:1',
                 'thirdChecks.*' => 'integer|exists:third_checks,id',
-                'auditGroups' => 'required|array|min:1',
-                'auditGroups.*' => 'integer|exists:audit_groups,id',
             ];
         }
 
@@ -34,6 +33,9 @@
                 'nit.required' => 'El NIT es requerido',
                 'nit.min' => 'El NIT debe tener un mínimo de 4 caracteres',
                 'nit.max' => 'El NIT debe tener un máximo de 150 caracteres',
+                'name.required' => 'El nombre es requerido',
+                'name.min' => 'El nombre debe tener un mínimo de 4 caracteres',
+                'name.max' => 'El nombre debe tener un máximo de 200 caracteres',
                 'email.required' => 'El correo electrónico es requerido',
                 'email.email' => 'El correo electrónico debe tener un formato válido',
                 'email.min' => 'El correo electrónico debe tener un mínimo de 3 caracteres',
@@ -54,10 +56,6 @@
                 'thirdChecks.array' => 'Los checkeos deben corresponder a una lista válida',
                 'thirdChecks.*.integer' => 'Uno o mas de los checkeos ingresados, tienen un tipo de dato inválido',
                 'thirdChecks.*.exists' => 'Uno o mas de los checkeos ingresados, no existe',
-                'auditGroups.required' => 'Debe seleccioanr al menos un grupo de auditoría',
-                'auditGroups.array' => 'Los grupos de auditoría deben corresponder a una lista válida',
-                'auditGroups.*.exists' => 'Uno o mas de los grupos de auditoria ingresados, no existe',
-                'auditGroups.*.integer' => 'Uno o mas de los grupos de auditoria, tienen un tipo de dato inválido',
             ];
         }
     }

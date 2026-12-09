@@ -15,7 +15,15 @@ class ThirdDataEntryProcessController extends Controller
          $this->request = $request;
     }
 
-    function getData(string $nit, string $code){
-        return $this->service->getData($nit, $code);
+    function list(){
+        return $this->service->list();
+    }
+
+    function get(int $id){
+        return $this->service->get($id);
+    }
+
+    function update(){
+        return $this->service->update($this->request->all(), $this->request->ip());
     }
 }

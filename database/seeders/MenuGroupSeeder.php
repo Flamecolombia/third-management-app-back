@@ -32,5 +32,12 @@ class MenuGroupSeeder extends Seeder
             'caption' => 'Administración',
             'position' => '2',
         ]);
+
+        MenuGroup::create([
+            'name' => 'third',
+            'icon' => 'user',
+            'caption' => 'Tercero',
+            'position' => '3',
+        ]);
     }
 }

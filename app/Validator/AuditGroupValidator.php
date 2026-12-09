@@ -28,6 +28,10 @@ use Illuminate\Validation\Rule;
                             ->where('email', '!=', '');
                     })
                 ],
+                /* 'supports' => 'required|array|min:1',
+                'supports.*' => 'integer|exists:supports,id',
+                'forms' => 'required|array|min:1',
+                'forms.*' => 'integer|exists:forms,id', */
                 'observation' => 'nullable|string|max:600',
                 'active' => 'required|boolean',
             ];
@@ -49,6 +53,14 @@ use Illuminate\Validation\Rule;
                 'users.array' => 'Los usuarios deben corresponder a una lista válida',
                 'users.*.integer' => 'Uno o mas de los usuarios ingresados, no es un valor válido',
                 'users.*.exists' => 'Uno o mas de los usuarios ingresados, no existe o no tiene un correo electrónico válido',
+                /* 'supports.required' => 'Debe ingresar al menos un soporte',
+                'supports.array' => 'Los soportes deben corresponder a una lista válida',
+                'supports.*.exists' => 'Uno o mas de los soportes ingresados, no existe',
+                'supports.*.integer' => 'Uno o mas de los soportes ingresados, tienen un tipo de dato inválido',
+                'forms.required' => 'Debe ingresar al menos un formulario',
+                'forms.array' => 'Los formularios deben corresponder a una lista válida',
+                'forms.*.exists' => 'Uno o mas de los formularios ingresados, no existe',
+                'forms.*.integer' => 'Uno o mas de los formularios ingresados, tienen un tipo de dato inválido', */
                 'observation.string' => 'La observación no es una cadena válida',
                 'observation.max' => 'La observación debe tener un máximo de 600 caracteres',
                 'active.required' => 'Debe indicar si el grupo de auditoría se encuentra activo o inactivo',

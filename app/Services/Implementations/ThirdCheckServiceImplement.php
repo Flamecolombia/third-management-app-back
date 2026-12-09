@@ -362,7 +362,6 @@
         function getDocument(int $id){
             try {
                 $document = $this->thirdCheck::where('id', $id)->value('document');
-                Log::info($document);
                 if(!empty(trim($document))) {
                     if (!Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->exists($document)) {
                         throw new CustomException(
@@ -371,7 +370,6 @@
                             'El documento no existe en el repositorio'
                         );
                     } else {
-                        Log::info('entroaqui');
                         return Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->response($document);
                     }
                 } else {

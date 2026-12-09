@@ -17,6 +17,7 @@ class SupportThirdRegistrationValue extends Model
         'third_registration',
         'file',
         'expiration_date',
+        'issue_date',
         'created_at',
         'updated_at'
     ];

@@ -86,9 +86,9 @@ class GlobalObserver
             $message = 'Valores eliminados: ' . $this->getColumnValues($oldValues);
         }
 
-        $userId = Auth::id();
+        $userId = Auth::guard('api')->id();
 
-        if ($this->isConsole) {
+        if ($this->isConsole || $userId === null) {
             $rootUser = User::select('id')->where('document_number', 'root')->first();
             $userId = $rootUser->id;
         }

@@ -8,7 +8,9 @@
     use Illuminate\Support\Facades\DB;
     use App\Models\{
         AuditGroup,
-        AuditGroupUser
+        AuditGroupUser,
+        SupportAuditGroup,
+        FormAuditGroup
     };
 
     class AuditGroupServiceImplement implements AuditGroupServiceInterface {
@@ -86,16 +88,26 @@
                     'at_least' => $auditGroup['atLeast'],
                     'observation' => $auditGroup['observation'] ?? '',
                     'active' => $auditGroup['active']
-                ]);
-                if(!empty($auditGroup['users'])) {
-                    $auditGroupId = $query->id;
-                    $users = collect(array_unique($auditGroup['users']))->map(fn($value) => [
-                        'audit_group' => $auditGroupId,
-                        'user' => $value,
-                        'created_at' => NOW(),
-                    ])->toArray();
-                    AuditGroupUser::insert($users);
-                }
+                ]);  
+                $auditGroupId = $query->id;
+                $users = collect(array_unique($auditGroup['users']))->map(fn($value) => [
+                    'audit_group' => $auditGroupId,
+                    'user' => $value,
+                    'created_at' => NOW(),
+                ])->toArray();
+                AuditGroupUser::insert($users);
+                /* $supports = collect(array_unique($auditGroup['supports']))->map(fn($value) => [
+                    'audit_group' => $auditGroupId,
+                    'support' => $value,
+                    'created_at' => NOW(),
+                ])->toArray();
+                SupportAuditGroup::insert($supports);
+                $forms = collect(array_unique($auditGroup['forms']))->map(fn($value) => [
+                    'audit_group' => $auditGroupId,
+                    'form' => $value,
+                    'created_at' => NOW(),
+                ])->toArray();
+                FormAuditGroup::insert($forms); */
                 DB::commit();
                 return response()->json([
                     'message' => [
@@ -136,14 +148,26 @@
                     $sql->active = $auditGroup['active'];
                     $sql->save();
                     AuditGroupUser::where('audit_group', $id)->delete();
-                    if(!empty($auditGroup['users'])) {
-                        $supports = collect(array_unique($auditGroup['users']))->map(fn($value) => [
-                            'audit_group' => $id,
-                            'user' => $value,
-                            'created_at' => NOW(),
-                        ])->toArray();
-                        AuditGroupUser::insert($supports);
-                    }
+                    $users = collect(array_unique($auditGroup['users']))->map(fn($value) => [
+                        'audit_group' => $id,
+                        'user' => $value,
+                        'created_at' => NOW(),
+                    ])->toArray();
+                    AuditGroupUser::insert($users);
+                    /* SupportAuditGroup::where('audit_group', $id)->delete();
+                    $supports = collect(array_unique($auditGroup['supports']))->map(fn($value) => [
+                        'audit_group' => $id,
+                        'support' => $value,
+                        'created_at' => NOW(),
+                    ])->toArray();
+                    SupportAuditGroup::insert($supports);
+                    FormAuditGroup::where('audit_group', $id)->delete();
+                    $forms = collect(array_unique($auditGroup['forms']))->map(fn($value) => [
+                        'audit_group' => $id,
+                        'form' => $value,
+                        'created_at' => NOW(),
+                    ])->toArray();
+                    FormAuditGroup::insert($forms); */
                     DB::commit();
                     return response()->json([
                         'message' => [
@@ -182,6 +206,8 @@
                 if(!empty($sql)) {
                     DB::beginTransaction();
                     AuditGroupUser::where('audit_group', $id)->delete();
+                    FormAuditGroup::where('audit_group', $id)->delete();
+                    SupportAuditGroup::where('audit_group', $id)->delete();
                     $sql->delete();
                     DB::commit();
                     return response()->json([
@@ -242,6 +268,12 @@
                     $sql->users = $sql->users()
                         ->pluck('users.id')
                         ->toArray();
+                    /* $sql->forms = $sql->forms()
+                        ->pluck('forms.id')
+                        ->toArray();
+                    $sql->supports = $sql->supports()
+                        ->pluck('supports.id')
+                        ->toArray(); */
                     return response()->json([
                         'data' => $sql
                     ], Response::HTTP_OK);

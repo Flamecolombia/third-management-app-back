@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('name', 200)->collation('utf8mb4_unicode_ci')->unique();
             $table->json('allowed_extensions');
             $table->integer('max_size');
+            $table->boolean('has_issue_date')->default(0);
             $table->boolean('has_expiration_date')->default(0);
             $table->string('template', 200)->default('');
             $table->text('observation')->nullable()->collation('utf8mb4_unicode_ci')->default(null);

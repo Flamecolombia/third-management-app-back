@@ -35,7 +35,11 @@ class ThirdRegistrationController extends Controller
         return $this->service->get($id);
     }
 
-    function getData(int $id){
-        return $this->service->getData($id);
+    function cancel(int $id){
+        return $this->service->cancel($id);
+    }
+
+    function sendEmail(int $id){
+        return $this->service->sendEmail($id);
     }
 }

@@ -22,6 +22,8 @@ class ThirdRegistration extends Model
         'nit',
         'email',
         'status',
+        'user',
+        'third',
         'code',
         'created_at',
         'updated_at',
@@ -97,6 +99,19 @@ class ThirdRegistration extends Model
         return $this->belongsToMany(
             ThirdCheck::class,
             'third_checks_third_registrations',
+            'third_registration',
+            'third_check'
+        )->select([
+            'third_checks.id',
+            'third_checks.name',
+        ]);
+    }
+
+    public function thirdCheckCheckeds()
+    {
+        return $this->belongsToMany(
+            ThirdCheck::class,
+            'third_checks_third_registrations_checkeds',
             'third_registration',
             'third_check'
         )->select([

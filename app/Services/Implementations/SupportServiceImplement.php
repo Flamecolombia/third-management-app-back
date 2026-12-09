@@ -32,6 +32,7 @@
                     's.id',
                     's.code',
                     's.name',
+                    's.has_issue_date as hasIssueDate',
                     's.has_expiration_date as hasExpirationDate',
                     'template',
                     's.active'
@@ -105,6 +106,7 @@
                     'allowed_extensions' => $support['allowedExtensions'],
                     'max_size' => $support['maxSize'],
                     'observation' => $support['observation'],
+                    'has_issue_date' => $support['hasIssueDate'],
                     'has_expiration_date' => $support['hasExpirationDate'],
                     'active' => $support['active'],
                     'created_at' => NOW(),
@@ -169,6 +171,7 @@
                     $sql->allowed_extensions = $support['allowedExtensions'];
                     $sql->max_size = $support['maxSize'];
                     $sql->active = $support['active'];
+                    $sql->has_issue_date = $support['hasIssueDate'];
                     $sql->has_expiration_date = $support['hasExpirationDate'];
                     $sql->observation = $support['observation'];
                     $sql->created_at = NOW();
@@ -279,6 +282,7 @@
                     'max_size as maxSize',
                     'template as templateUrl',
                     'observation',
+                    'has_issue_date as hasIssueDate',
                     'has_expiration_date as hasExpirationDate',
                     'active',
                 )

@@ -37,4 +37,30 @@ class AuditGroup extends Model
             'users.email',
         ]);
     }
+
+    public function forms()
+    {
+        return $this->belongsToMany(
+            Form::class,
+            'forms_audit_groups',
+            'audit_group',
+            'form'
+        )->select([
+            'forms.id',
+            'forms.name',
+        ]);
+    }
+
+    public function supports()
+    {
+        return $this->belongsToMany(
+            Support::class,
+            'supports_audit_groups',
+            'audit_group',
+            'support'
+        )->select([
+            'supports.id',
+            'supports.name',
+        ]);
+    }
 }

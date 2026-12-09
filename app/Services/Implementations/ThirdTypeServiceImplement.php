@@ -8,7 +8,8 @@
     use App\Traits\Commons;
     use Illuminate\Support\Facades\DB;
     use App\Models\{
-        FormThirdType,
+    AuditGroupThirdType,
+    FormThirdType,
         ThirdType,
         SupportThirdType,
         ThirdCheckThirdType,
@@ -28,7 +29,15 @@
             $this->validator = $validator;
         }
 
-        function list(string $thirdType, int $displayAll, int $getSpecific, int $getSupports, int $getForms, int $getThirdCheks){
+        function list(
+            string $thirdType,
+            int $displayAll,
+            int $getSpecific,
+            int $getSupports,
+            int $getForms,
+            int $getThirdCheks,
+            int $getAuditGroups,
+        ){
             try {
                 $thirdTypes = explode(',', urldecode($thirdType));
                 $sql = $this->thirdType->from('third_types as tt')
@@ -60,6 +69,13 @@
                         $sql->each(function ($item) {
                             $item->forms = $item->forms()
                             ->pluck('forms.id')
+                            ->toArray();
+                        });
+                    }
+                    if($getAuditGroups === 1) {
+                        $sql->each(function ($item) {
+                            $item->auditGroups = $item->auditGroups()
+                            ->pluck('third_checks.id')
                             ->toArray();
                         });
                     }
@@ -122,6 +138,12 @@
                     'created_at' => NOW(),
                 ])->toArray();
                 FormThirdType::insert($forms);
+                $auditGroups = collect(array_unique($thirdType['auditGroups']))->map(fn($value) => [
+                    'third_type' => $thirdTypeId,
+                    'audit_group' => $value,
+                    'created_at' => NOW(),
+                ])->toArray();
+                AuditGroupThirdType::insert($auditGroups);
                 $thirdChecks = collect(array_unique($thirdType['thirdChecks']))->map(fn($value) => [
                     'third_type' => $thirdTypeId,
                     'third_check' => $value,
@@ -171,27 +193,34 @@
                     $sql->active = $thirdType['active'];
                     $sql->save();
                     SupportThirdType::where('third_type', $id)->delete();
-                    FormThirdType::where('third_type', $id)->delete();
-                    ThirdCheckThirdType::where('third_type', $id)->delete();
-                    ThirdTypeTnsThirdTypeColumn::where('third_type', $id)->delete();
                     $supports = collect(array_unique($thirdType['supports']))->map(fn($value) => [
                         'third_type' => $id,
                         'support' => $value,
                         'created_at' => NOW(),
                     ])->toArray();
                     SupportThirdType::insert($supports);
+                    FormThirdType::where('third_type', $id)->delete();
                     $forms = collect(array_unique($thirdType['forms']))->map(fn($value) => [
                         'third_type' => $id,
                         'form' => $value,
                         'created_at' => NOW(),
                     ])->toArray();
                     FormThirdType::insert($forms);
+                    AuditGroupThirdType::where('third_type', $id)->delete();
+                    $auditGroups = collect(array_unique($thirdType['auditGroups']))->map(fn($value) => [
+                        'third_type' => $id,
+                        'audit_group' => $value,
+                        'created_at' => NOW(),
+                    ])->toArray();
+                    AuditGroupThirdType::insert($auditGroups);
+                    ThirdCheckThirdType::where('third_type', $id)->delete();
                     $thirdChecks = collect(array_unique($thirdType['thirdChecks']))->map(fn($value) => [
                         'third_type' => $id,
                         'third_check' => $value,
                         'created_at' => NOW(),
                     ])->toArray();
                     ThirdCheckThirdType::insert($thirdChecks);
+                    ThirdTypeTnsThirdTypeColumn::where('third_type', $id)->delete();
                     $tnsThirdTypeColumns = collect(array_unique($thirdType['tnsThirdTypeColumns']))->map(fn($value) => [
                         'third_type' => $id,
                         'tns_third_type_column' => $value,
@@ -237,6 +266,9 @@
                     DB::beginTransaction();
                     SupportThirdType::where('third_type', $id)->delete();
                     ThirdTypeTnsThirdTypeColumn::where('third_type', $id)->delete();
+                    FormThirdType::where('third_type', $id)->delete();
+                    AuditGroupThirdType::where('third_type', $id)->delete();
+                    ThirdCheckThirdType::where('third_type', $id)->delete();
                     $sql->delete();
                     DB::commit();
                     return response()->json([
@@ -295,6 +327,9 @@
                         ->pluck('supports.id')
                         ->toArray();
                     $sql->forms = $sql->forms()
+                        ->pluck('forms.id')
+                        ->toArray();
+                    $sql->auditGroups = $sql->auditGroups()
                         ->pluck('forms.id')
                         ->toArray();
                     $sql->thirdChecks = $sql->thirdChecks()

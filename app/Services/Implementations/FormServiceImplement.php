@@ -2,7 +2,7 @@
     namespace App\Services\Implementations;
     use App\Services\Interfaces\FormServiceInterface;
     use Symfony\Component\HttpFoundation\Response;
-    use App\Models\{DynamicListForm, FilterForm, Form };
+    use App\Models\{DynamicListForm, FilterForm, Form, FormDatabaseTableColumn};
     use App\Validator\FormValidator;
     use App\Traits\Commons;
     use Illuminate\Support\Facades\DB;
@@ -89,12 +89,14 @@ use Illuminate\Support\Facades\Log;
                     $arrayDynamicLists = [];
                     $arrayFilters = [];
                     foreach ($dynamicLists as $keyDynamicList => $valueDynamicList) {
-                        $arrayDynamicLists[] = [
-                            'dynamic_list' => $valueDynamicList['dynamicList'],
-                            'form' => $formId,
-                            'element'=> $keyDynamicList,
-                            'created_at' => now()
-                        ];
+                        if(!empty($valueDynamicList['dynamicList'])) {
+                            $arrayDynamicLists[] = [
+                                'dynamic_list' => $valueDynamicList['dynamicList'],
+                                'form' => $formId,
+                                'element'=> $keyDynamicList,
+                                'created_at' => now()
+                            ];
+                        }
                         $filters = isset($valueDynamicList['filters']) ? $valueDynamicList['filters'] : [];
                         if(is_array($filters) && count($filters) > 0) {
                             foreach ($filters as $keyFilter => $valueFilter) {
@@ -125,6 +127,20 @@ use Illuminate\Support\Facades\Log;
                     }
                     FilterForm::insert($arrayFilterIds);
                 }
+                if(count($form['databaseTableColumns']) > 0) {
+                    $databaseTableColumns = collect($form['databaseTableColumns'])
+                    ->filter(fn($value) => !is_null($value) && $value !== '')
+                    ->map(fn($value, $key) => [
+                        'form' => $formId,
+                        'database_table_column' => $value,
+                        'element' => $key,
+                        'created_at' => now(),
+                    ])
+                    ->values()
+                    ->toArray();
+                    FormDatabaseTableColumn::insert($databaseTableColumns);
+                }
+                
                 DB::commit();
                 return response()->json([
                     'message' => [
@@ -169,12 +185,14 @@ use Illuminate\Support\Facades\Log;
                         $arrayDynamicLists = [];
                         $arrayFilters = [];
                         foreach ($dynamicLists as $keyDynamicList => $valueDynamicList) {
-                            $arrayDynamicLists[] = [
-                                'dynamic_list' => $valueDynamicList['dynamicList'],
-                                'form' => $id,
-                                'element'=> $keyDynamicList,
-                                'created_at' => now()
-                            ];
+                            if(!empty($valueDynamicList['dynamicList'])) {
+                                $arrayDynamicLists[] = [
+                                    'dynamic_list' => $valueDynamicList['dynamicList'],
+                                    'form' => $id,
+                                    'element'=> $keyDynamicList,
+                                    'created_at' => now()
+                                ];
+                            }
                             $filters = isset($valueDynamicList['filters']) ? $valueDynamicList['filters'] : [];
                             if(is_array($filters) && count($filters) > 0) {
                                 foreach ($filters as $keyFilter => $valueFilter) {
@@ -205,6 +223,20 @@ use Illuminate\Support\Facades\Log;
                         }
                         FilterForm::insert($arrayFilterIds);
                     }
+                    FormDatabaseTableColumn::where('form', $id)->delete();
+                    if(count($form['databaseTableColumns']) > 0) {
+                        $databaseTableColumns = collect($form['databaseTableColumns'])
+                        ->filter(fn($value) => !is_null($value) && $value !== '')
+                        ->map(fn($value, $key) => [
+                            'form' => $id,
+                            'database_table_column' => $value,
+                            'element' => $key,
+                            'created_at' => now(),
+                        ])
+                        ->values()
+                        ->toArray();
+                        FormDatabaseTableColumn::insert($databaseTableColumns);
+                    }
                     DB::commit();
                     return response()->json([
                         'message' => [
@@ -230,7 +262,7 @@ use Illuminate\Support\Facades\Log;
                     'message' => [
                         [
                             'text' => 'Advertencia al actualizar el formulario',
-                            'detail' => 'Si este problema persiste, contacte con un administrador'
+                            'detail' => 'Si este problema persiste, contacte con un administrador'.$e->getMessage()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -317,6 +349,14 @@ use Illuminate\Support\Facades\Log;
                     ];
                 }
                 $sql->dynamicLists = $dynamicLists;
+                $queryColumns =  FormDatabaseTableColumn::select(
+                    'element',
+                    'database_table_column'
+                )
+                ->where('form', $id)
+                ->get();
+                $resulColumns = $queryColumns->pluck('database_table_column', 'element')->toArray();
+                $sql->databaseTableColumns = $resulColumns;
                 if(!empty($sql)) {
                     return response()->json([
                         'data' => $sql

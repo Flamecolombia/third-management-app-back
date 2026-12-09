@@ -17,9 +17,9 @@ class Third extends Model
         'id',
         'nit',
         'name',
-        'customer',
-        'associated',
-        'contractor',
-        'active'
+        'tns_id',
+        'active',
+        'created_at',
+        'updated_at',
     ];
 }

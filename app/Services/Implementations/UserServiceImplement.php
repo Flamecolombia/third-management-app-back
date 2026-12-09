@@ -1,6 +1,8 @@
 <?php
     namespace App\Services\Implementations;
-    use App\Services\Interfaces\UserServiceInterface;
+
+use App\Models\ModelHasRoles;
+use App\Services\Interfaces\UserServiceInterface;
     use Symfony\Component\HttpFoundation\Response;
     use App\Models\User;
     use App\Validator\{UserValidator, ProfileValidator};
@@ -33,6 +35,7 @@ use Illuminate\Support\Facades\Log;
                     'u.name as name',
                     'u.phone as phone',
                     'u.email as email',
+                    'u.active as active',
                 )
                 ->when($getSpecific === 1, function ($query) use ($users) {
                     return $query->whereIn('u.id', $users);
@@ -53,6 +56,7 @@ use Illuminate\Support\Facades\Log;
                             'name' => $item->name,
                             'phone' => $item->phone,
                             'email' => $item->email,
+                            'active' => $item->active,
                         ];
                     });
                     return response()->json([
@@ -174,8 +178,11 @@ use Illuminate\Support\Facades\Log;
             try {
                 $sql = $this->user::find($id);
                 if(!empty($sql)) {
-                    if ($sql->system === 1) {
+                    if ($sql->system === 0) {
+                        DB::beginTransaction();
+                        ModelHasRoles::where('model_id', $id)->delete();
                         $sql->delete();
+                        DB::commit();
                         return response()->json([
                             'message' => [
                                 [
@@ -185,6 +192,7 @@ use Illuminate\Support\Facades\Log;
                             ]
                         ], Response::HTTP_OK);
                     } else {
+                        DB::rollBack();
                         return response()->json([
                             'message' => [
                                 [

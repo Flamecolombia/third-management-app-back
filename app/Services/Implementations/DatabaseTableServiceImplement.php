@@ -67,7 +67,6 @@ use Illuminate\Support\Facades\Log;
                     ], Response::HTTP_NOT_FOUND);
                 }
             } catch (\Throwable $e) {
-                Log::info($e->getMessage());
                 return response()->json([
                     'message' => [
                         [

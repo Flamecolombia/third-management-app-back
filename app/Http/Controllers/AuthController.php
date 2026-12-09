@@ -25,13 +25,15 @@ class AuthController extends Controller
         return $this->service->login($documentNumber, $password);
     }
 
-    function thirdLogin(){
-        $code = $this->request->code;
-        $nit = $this->request->nit;
-        return $this->service->thirdLogin($code, $nit);
-    }
-
     function logout(){
         return $this->service->logout();
+    }
+
+    function requestResetPassword(){
+        return $this->service->requestResetPassword($this->request->all());
+    }
+
+    function resetPassword(){
+        return $this->service->resetPassword($this->request->all());
     }
 }

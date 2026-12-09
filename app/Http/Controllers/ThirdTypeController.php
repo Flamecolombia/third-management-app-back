@@ -15,8 +15,24 @@ class ThirdTypeController extends Controller
             $this->service = $service;
     }
 
-    function list(string $thirdType, int $displayAll, int $getSpecific, int $getSupports, int $getForms, int $getThirdCheks) {
-        return $this->service->list($thirdType, $displayAll, $getSpecific, $getSupports, $getForms, $getThirdCheks);
+    function list(
+        string $thirdType,
+        int $displayAll,
+        int $getSpecific,
+        int $getSupports,
+        int $getForms,
+        int $getThirdCheks,
+        int $getAuditGroups
+    ) {
+        return $this->service->list(
+            $thirdType,
+            $displayAll,
+            $getSpecific,
+            $getSupports,
+            $getForms,
+            $getThirdCheks,
+            $getAuditGroups
+        );
     }
 
     function create(){

@@ -8,5 +8,7 @@
         function update(array $thirdRegistration, int $id);
         function delete(int $id);
         function get(int $id);
+        function cancel(int $id);
+        function sendEmail(int $id);
     }
 ?>

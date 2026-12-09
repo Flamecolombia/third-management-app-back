@@ -17,6 +17,7 @@ class PermissionsGroupSeeder extends Seeder
         //menu groups
         $menuGroupConfigurations = MenuGroup::where('name', 'configuration')->value('id');
         $menuGroupAdministration = MenuGroup::where('name', 'administration')->value('id');
+        $menuGroupThird = MenuGroup::where('name', 'third')->value('id');
         
         /*
             |--------------------------------------------------------------------------
@@ -78,15 +79,6 @@ class PermissionsGroupSeeder extends Seeder
         ]);
 
         PermissionsGroup::create([
-            'name' => 'thirdManagement',
-            'route_name' => 'thirdManagement',
-            'route_path' => '/thirdManagement',
-            'caption' => 'Administración de Tercero',
-            'menu_group' => $menuGroupAdministration,
-            'menu' => 1,
-        ]);
-
-        PermissionsGroup::create([
             'name' => 'form',
             'route_name' => 'form',
             'route_path' => '/form',
@@ -119,6 +111,24 @@ class PermissionsGroupSeeder extends Seeder
             'route_path' => '/dynamicList',
             'caption' => 'Listas Dinámicas',
             'menu_group' => $menuGroupConfigurations,
+            'menu' => 1,
+        ]);
+
+        PermissionsGroup::create([
+            'name' => 'thirdDataEntryProcess',
+            'route_name' => 'thirdDataEntryProcess',
+            'route_path' => '/thirdDataEntryProcess',
+            'caption' => 'Ingreso de datos de Tercero',
+            'menu_group' => $menuGroupThird,
+            'menu' => 1,
+        ]);
+
+        PermissionsGroup::create([
+            'name' => 'thirdDataAudit',
+            'route_name' => 'thirdDataAudit',
+            'route_path' => '/thirdDataAudit',
+            'caption' => 'Auditoria de Datos',
+            'menu_group' => $menuGroupAdministration,
             'menu' => 1,
         ]);
     }

@@ -7,19 +7,29 @@
         OauthClient,
         User,
         OauthAccessToken,
-        ThirdRegistration,
-};
+    };
+    use App\Validator\AuthValidator;
+    use App\Traits\Commons;
+    use App\Traits\SendEmail;
+    use Carbon\Carbon;
+    use Illuminate\Support\Str;
+
+use function PHPUnit\Framework\isNull;
 
     class AuthServiceImplement implements AuthServiceInterface{
+
+        use Commons, SendEmail;
 
         private $oauthClient;
         private $oauthAccessToken;
         private $user;
+        private $validator;
 
-        function __construct(){            
+        function __construct(AuthValidator $validator){            
             $this->oauthClient = new OauthClient;
             $this->user = new User;
             $this->oauthAccessToken = new OauthAccessToken;
+            $this->validator = $validator;
         }    
 
         function getActiveToken(){
@@ -69,6 +79,7 @@
                                 ->select(
                                     'p.name as permissionName',
                                     'p.caption as permissionCaption',
+                                    'p.menu as display',
                                     'pg.route_path as routePath',
                                     'pg.caption as permissionsGroupCaption',
                                     'mg.name as menuGroupName',
@@ -84,29 +95,49 @@
                                 ->where('u.id', $user->id)
                                 ->orderBy('mg.position', 'ASC')
                                 ->get();
+
                                 $roles = $user->getRoleNames();
-                                $dataPermissions = [];
-                                $menu = [];
-                                foreach ($permissions as $permission) {
-                                    $menu[$permission->menuGroupId]['name'] = $permission->menuGroupName;
-                                    $menu[$permission->menuGroupId]['caption'] = $permission->menuGroupCaption;
-                                    $menu[$permission->menuGroupId]['icon'] = $permission->menuGroupIcon;
-                                    $menu[$permission->menuGroupId]['options'][] = [
-                                        'route' => $permission->routePath,
-                                        'caption' => $permission->permissionsGroupCaption,
-                                        'menu' => $permission->menuGroupId
+
+                                $menu = collect($permissions)
+                                ->groupBy('menuGroupName')
+                                ->filter(function ($group) {
+                                    return $group->contains('display', 1);
+                                })->map(function ($group) {
+                                    $first = $group->first();
+
+                                    $options = $group
+                                    ->filter(function ($permission) {
+                                        return $permission->display == 1;
+                                    })
+                                    ->unique(function ($permission) {
+                                        return $permission->routePath . '-' .
+                                            $permission->permissionsGroupCaption;
+                                    })
+                                    ->map(function ($permission) {
+                                        return [
+                                            'route' => $permission->routePath,
+                                            'caption' => $permission->permissionsGroupCaption,
+                                        ];
+                                    })
+                                    ->values();
+
+                                    return [
+                                        'name' => $first->menuGroupName,
+                                        'caption' => $first->menuGroupCaption,
+                                        'icon' => $first->menuGroupIcon,
+                                        'options' => $options,
                                     ];
-                                    $dataPermissions[] = [
+                                })->values();
+
+                                $dataPermissions = collect($permissions)
+                                ->map(function ($permission) {
+                                    return [
                                         'name' => $permission->permissionName,
-                                        'caption' => $permission->permissionCaption
+                                        'caption' => $permission->permissionCaption,
                                     ];
-                                }
-
-                                $menu = array_values($menu);
-
-                                foreach ($menu as $index => $item) {
-                                    $menu[$index]['options'] = array_values(array_unique($item['options'], SORT_REGULAR));
-                                }
+                                })
+                                ->values()
+                                ->toArray();
 
                                 $userData = array(
                                     'name' => $user->name,
@@ -116,8 +147,8 @@
                                 return response()->json([
                                     'token' => $token,
                                     'user' => $userData,
-                                    'permissions' => array_values(array_unique($dataPermissions, SORT_REGULAR)),
-                                    'menu' => array_values(array_unique($menu, SORT_REGULAR)),
+                                    'permissions' => $dataPermissions,
+                                    'menu' => $menu,
                                     'roles' => $roles
                                 ], Response::HTTP_OK);
                             } else {
@@ -165,73 +196,81 @@
                     'message' => [
                         [
                             'text' => 'Se ha presentado un error en el servicio',
-                            'detail' => 'Por favor, contacte con un administrador'
+                            'detail' => 'Por favor, contacte con un administrador'.$t->getMessage()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }
         }
 
-        function thirdLogin(string $code, string $nit){
+        function logout(){
             try {
-                $thirdRegistrationCount = ThirdRegistration::where('nit', $nit)
-                ->where('code', $code)
-                ->count();
+                if (isset(Auth::user()->id)) {
+                    $id = Auth::user()->id;
+                    $this->oauthAccessToken::where('user_id', '=', $id)
+                    ->delete();
+                }
+                return response()->json([], Response::HTTP_OK);
+            } catch (\Throwable $t) {
+                return response()->json([
+                    'message' => [
+                        [
+                            'text' => 'Se ha presentado un error en el servicio',
+                            'detail' => 'por favor, contacte con un administrador',
+                        ]
+                    ]
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+        }
 
-                if(!empty($thirdRegistrationCount)) {
-                    $grantClient = $this->oauthClient->select(
-                        'id as clientId',
-                        'secret as clientSecret',
-                    )
-                    ->where('password_client', 0)
-                    ->where('personal_access_client', 0)
-                    ->where('revoked', 0)
-                    ->first();
-
-                    if (!empty($grantClient)) {
-                        $clientId = $grantClient->clientId;
-                        $clientSecret = $grantClient->clientSecret;
-                        $response = Http::asForm()->post(config('app.url') . '/oauth/token', [
-                            'grant_type'    => 'client_credentials',
-                            'client_id'     => $clientId,
-                            'client_secret' => $clientSecret,
-                            'scope' => '*',
-                        ]);
-
-                        $data = $response->json();
-                        $accessToken = $data['access_token'] ?? null;
-
-                        if(!is_null($accessToken)) {
-                            return response()->json([
-                                'token' => $accessToken
-                            ], Response::HTTP_OK);
-                        } else {
-                            return response()->json([
-                                'message' => [
-                                    [
-                                        'text' => 'No se ha podido iniciar la sesión',
-                                        'detail' => 'El token no puedo ser generado'
-                                    ]
+        function requestResetPassword(array $data){
+            try {
+                $validation = $this->validate($this->validator, $data, null, 'solicitar', 'actualización de contraseña', null);
+                if ($validation['success'] === false) {
+                    return response()->json([
+                        'message' => $validation['message']
+                    ], Response::HTTP_BAD_REQUEST);
+                }
+                $user = User::where('document_number', $data['nit'])
+                ->where('email',  $data['email'])
+                ->first();
+                if(!empty($user)) {
+                    $lastRequestDate = $user->password_date;
+                    if (is_null($lastRequestDate) || now()->gt(Carbon::parse($lastRequestDate)->addMinutes(5))) {
+                        $code = (string) Str::uuid();
+                        $user->password_code = $code;
+                        $user->password_date = now();
+                        $user->save();
+                        $this->sendCustomHtmlEmail(
+                            recipient: $data['email'],
+                            subject: 'Solicitud de reestablecimiento de contraseña',
+                            data: ['code' => $code],
+                            bladeView: 'emails.resetPassword',
+                        );
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'Se ha enviado un correo electrónico con indicaciones',
+                                    'detail' => 'Por favor, verifique, y de no encontrarlo, revise su bandeja de spam'
                                 ]
-                            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-                        }
+                            ]
+                        ], Response::HTTP_OK);
                     } else {
                         return response()->json([
                             'message' => [
                                 [
-                                    'text' => 'No se ha podido iniciar la sesión',
-                                    'detail' => 'No se encontró un cliente válido, por favor, contacte con un administrador'
+                                    'text' => 'No se puede reestablecer la contraseña',
+                                    'detail' => 'Debe esperar 5 minutos despues de la última solicitud de reestablecimiento'
                                 ]
                             ]
                         ], Response::HTTP_INTERNAL_SERVER_ERROR);
                     }
-                    
                 } else {
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'No se ha podido iniciar la sesión',
-                                'detail' => 'No se encontró un proceso con los datos ingresados'
+                                'text' => 'No se puede reestablecer la contraseña',
+                                'detail' => 'No existe un usuario con el numero de documento y correo electrónico ingresados'
                             ]
                         ]
                     ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -241,19 +280,52 @@
                     'message' => [
                         [
                             'text' => 'Se ha presentado un error en el servicio',
-                            'detail' => 'Por favor, contacte con un administrador'
+                            'detail' => 'por favor, contacte con un administrador'
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }
         }
 
-        function logout(){
+        function resetPassword(array $data){
             try {
-                $id = Auth::user()->id;
-                $this->oauthAccessToken::where('user_id', '=', $id)
-                    ->delete();
-                return response()->json([], Response::HTTP_OK);
+                $code = $data['code'];
+                $user = User::where('password_code', $code)->first();
+                if(!empty($user)) {
+                    $requestDate = $user->password_date;
+                    if (!is_null($requestDate) && now()->lte(Carbon::parse($requestDate)->addMinutes(10))) {
+                        $user->password = Hash::make($data['password']);
+                        $user->password_code = '';
+                        $user->password_date = null;
+                        $user->save();
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'Se ha reestablecido su contraseña',
+                                    'detail' => 'Será redirigido al menu de inicio de sesión'
+                                ]
+                            ]
+                        ], Response::HTTP_OK);
+                    } else {
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'La solicitud de reestablecimiento ya ha caducado',
+                                    'detail' => 'Realice una nueva solicitud'
+                                ]
+                            ]
+                        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                    }
+                } else {
+                    return response()->json([
+                        'message' => [
+                            [
+                                'text' => 'No se pudo reestablecer la contraseña',
+                                'detail' => 'No se encontró la solicitud'
+                            ]
+                        ]
+                    ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                }
             } catch (\Throwable $t) {
                 return response()->json([
                     'message' => [

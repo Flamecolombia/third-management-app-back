@@ -16,6 +16,7 @@ class RoleSeeder extends Seeder
     public function run(): void
     {
         $rootRole = Role::create(['name' => 'Root', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
+        $thirdRole = Role::create(['name' => 'Tercero', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
         $rootUser = User::where('document_number', 'root')->first();
         $rootUser->assignRole($rootRole);
         //permission groups
@@ -25,11 +26,12 @@ class RoleSeeder extends Seeder
         $permissionsGroupSupport = PermissionsGroup::where('name', 'support')->value('id');
         $permissionsGroupThirdType = PermissionsGroup::where('name', 'thirdType')->value('id');
         $permissionsGroupAuditGroup = PermissionsGroup::where('name', 'auditGroup')->value('id');
-        $permissionsGroupThirdManagement = PermissionsGroup::where('name', 'thirdManagement')->value('id');
         $permissionsGroupForm = PermissionsGroup::where('name', 'form')->value('id');
         $permissionsGroupThirdRegistration = PermissionsGroup::where('name', 'thirdRegistration')->value('id');
         $permissionsGroupThirdCheck = PermissionsGroup::where('name', 'thirdCheck')->value('id');
         $permissionsGroupDynamicList = PermissionsGroup::where('name', 'dynamicList')->value('id');
+        $permissionsGroupsThirdDataEntryProcess = PermissionsGroup::where('name', 'thirdDataEntryProcess')->value('id');
+        $permissionsGroupsThirdDataAudit = PermissionsGroup::where('name', 'thirdDataAudit')->value('id');
         
 
 
@@ -289,46 +291,6 @@ class RoleSeeder extends Seeder
 
         /*
             |--------------------------------------------------------------------------
-            | Third management permissions
-            |--------------------------------------------------------------------------
-        */
-        Permission::create([
-            'name' => 'thirdManagement.list',
-            'caption' => 'Listar Administraciónes de Tercero',
-            'permissions_group' => $permissionsGroupThirdManagement,
-            'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
-
-        Permission::create([
-            'name' => 'thirdManagement.create',
-            'caption' => 'Crear Administración de Tercero',
-            'permissions_group' => $permissionsGroupThirdManagement,
-            'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
-
-        Permission::create([
-            'name' => 'thirdManagement.update',
-            'caption' => 'Actualizar Administración de Tercero',
-            'permissions_group' => $permissionsGroupThirdManagement,
-            'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
-        
-        Permission::create([
-            'name' => 'thirdManagement.get',
-            'caption' => 'Consultar Administración de Tercero',
-            'permissions_group' => $permissionsGroupThirdManagement,
-            'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
-
-        Permission::create([
-            'name' => 'thirdManagement.delete',
-            'caption' => 'Eliminar Administración de Tercero',
-            'permissions_group' => $permissionsGroupThirdManagement,
-            'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
-
-        /*
-            |--------------------------------------------------------------------------
             | Form permissions
             |--------------------------------------------------------------------------
         */
@@ -357,8 +319,9 @@ class RoleSeeder extends Seeder
             'name' => 'form.get',
             'caption' => 'Consultar Formulario',
             'permissions_group' => $permissionsGroupForm,
-            'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
+            'guard_name' => 'api',
+            'menu' => 0,
+        ])->syncRoles([$rootRole, $thirdRole]);
 
         Permission::create([
             'name' => 'form.delete',
@@ -403,6 +366,13 @@ class RoleSeeder extends Seeder
         Permission::create([
             'name' => 'thirdRegistration.delete',
             'caption' => 'Eliminar Alta de Tercero',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        Permission::create([
+            'name' => 'thirdRegistration.cancel',
+            'caption' => 'Anular Alta de Tercero',
             'permissions_group' => $permissionsGroupThirdRegistration,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
@@ -484,6 +454,44 @@ class RoleSeeder extends Seeder
             'name' => 'dynamicList.delete',
             'caption' => 'Eliminar lista dinámica',
             'permissions_group' => $permissionsGroupDynamicList,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third Data Entry
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'thirdDataEntryProcess.list',
+            'caption' => 'Listar actualizaciones de datos',
+            'permissions_group' => $permissionsGroupsThirdDataEntryProcess,
+            'guard_name' => 'api'
+        ])->syncRoles([$thirdRole]);
+
+        Permission::create([
+            'name' => 'thirdDataEntryProcess.get',
+            'caption' => 'Consultar actualización de datos',
+            'permissions_group' => $permissionsGroupsThirdDataEntryProcess,
+            'guard_name' => 'api'
+        ])->syncRoles([$thirdRole]);
+
+        Permission::create([
+            'name' => 'thirdDataEntryProcess.update',
+            'caption' => 'Ingresar actualización de datos',
+            'permissions_group' => $permissionsGroupsThirdDataEntryProcess,
+            'guard_name' => 'api'
+        ])->syncRoles([$thirdRole]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Third Data Audit
+            |--------------------------------------------------------------------------
+        */
+        Permission::create([
+            'name' => 'thirdDataAudit.list',
+            'caption' => 'Listar auditoria de datos',
+            'permissions_group' => $permissionsGroupsThirdDataAudit,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
     }

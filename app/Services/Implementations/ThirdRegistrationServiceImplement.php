@@ -1,8 +1,8 @@
 <?php
     namespace App\Services\Implementations;
 
-use App\Exceptions\CustomException;
-use App\Services\Interfaces\ThirdRegistrationServiceInterface;
+    use App\Exceptions\CustomException;
+    use App\Services\Interfaces\ThirdRegistrationServiceInterface;
     use Symfony\Component\HttpFoundation\Response;
     use App\Validator\ThirdRegistrationValidator;
     use App\Traits\Commons;
@@ -10,12 +10,21 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
     use App\Models\{
         AuditGroupThirdRegistration,
         FormThirdRegistration,
+        FormThirdRegistrationValue,
         SupportThirdRegistration,
+        SupportThirdRegistrationValue,
+        Third,
         ThirdCheckThirdRegistration,
         ThirdRegistration,
         ThirdTypeThirdRegistration,
+        TnsThird,
+        User,
     };
+    use Spatie\Permission\Models\Role as SPRole;
     use App\Traits\SendEmail;
+    use Illuminate\Support\Str;
+    use Illuminate\Support\Facades\Auth;
+    use Illuminate\Support\Facades\Hash;
 
     class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInterface {
 
@@ -37,6 +46,7 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     'tr.id',
                     'tr.nit',
                     'tr.email',
+                    'tr.status as statusCode',
                     DB::Raw('CASE
                         WHEN tr.status = "R" THEN "REGISTRADO"
                         WHEN tr.status = "I" THEN "INICIADO"
@@ -45,11 +55,12 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                         WHEN tr.status = "A" THEN "APROBADO"
                         WHEN tr.status = "C" THEN "CANCELADO"
                     END AS status'),
+                    DB::Raw('DATE_FORMAT(created_at, "%d/%m/%Y") as date'),
                 )
                 ->when($getSpecific === 1, function ($query) use ($thirdRegistration) {
                     return $query->whereIn('tr.id', $thirdRegistration);
                 })
-                ->when($displayAll === 0  , function ($query) {
+                ->when($displayAll !== 1  , function ($query) {
                     return $query->where(function ($query) {
                         $query->whereIn('tr.status', ['R', 'I', 'PA', 'O']);
                     });
@@ -90,11 +101,62 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                         'message' => $validation['message']
                     ], Response::HTTP_BAD_REQUEST);
                 }
+                // verify third in tns
+                if ($thirdRegistration['newThird'] === true) {
+                    $verifyTnsThird = TnsThird::where('NIT', $thirdRegistration['nit'])->count();
+                    if ($verifyTnsThird > 0) {
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'El tercero con NIT ingresado ya se encuentra en TNS',
+                                    'detail' => 'Inicie el proceso desde el menú desplegable'
+                                ]
+                            ]
+                        ], Response::HTTP_BAD_REQUEST);
+                    }
+                }
                 DB::beginTransaction();
+                $userId = Auth::guard('api')->id();
+                // create third user
+                $thirdUserData = [
+                    'document_number' => $thirdRegistration['nit'],
+                    'name' => $thirdRegistration['name'],
+                    'phone' => '000000000',
+                    'email' => $thirdRegistration['email'],
+                    'password' => Hash::make((string) Str::uuid()),
+                    'active' => 1,
+                ];
+                $thirdUserQuery = User::firstOrNew(
+                    ['document_number' => $thirdRegistration['nit']]
+                );
+                if (!$thirdUserQuery->exists) {
+                    $thirdUserQuery->fill($thirdUserData)->save();
+                } 
+                $thirdUserId = $thirdUserQuery->id;
+                // create third
+                $thirdData = [
+                    'nit' => $thirdRegistration['nit'],
+                    'name' => $thirdRegistration['name'],
+                    'tns_id' => $thirdRegistration['tnsThird'],
+                    'user' => $thirdUserId,
+                    'active' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                Third::upsert(
+                    [$thirdData],
+                    ['nit'],
+                    ['user', 'active', 'updated_at']
+                );
+                $thirdId = Third::where('nit', $thirdData['nit'])->value('id');
+                $thirdRole = SPRole::where('name', 'Tercero')->first();
+                $thirdUserQuery->syncRoles([$thirdRole]);
                 $query = $this->thirdRegistration::create([
                     'nit' => $thirdRegistration['nit'],
                     'email' => $thirdRegistration['email'],
-                    'status' => $thirdRegistration['sendEmail'] ? 'I' : 'R',
+                    'status' => 'I',
+                    'user' =>  $userId,
+                    'third' => $thirdId
                 ]);
                 $thirdRegistrationId = $query->id;
                 $supports = collect(array_unique($thirdRegistration['supports']))->map(fn($value) => [
@@ -127,26 +189,12 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     'created_at' => NOW(),
                 ])->toArray();
                 AuditGroupThirdRegistration::insert($auditGroups);
-                if($thirdRegistration['sendEmail'] === true) {
-                    $registrationCode = $query->code;
-                    $emailData =  [
-                        'userName' => '',
-                        'userCode' => $registrationCode,
-                    ];
-                    $sentStatus = $this->sendCustomHtmlEmail(
-                        recipient: $thirdRegistration['email'],
-                        subject: env('MAIL_SUBJECT'),
-                        data: $emailData,
-                        bladeView: 'emails.thirdRegistration',
-                    );
-                    if($sentStatus === false) {
-                        throw new CustomException(
-                            'No se pudo registrar el alta de tercero',
-                            0,
-                            'Falló el envío de correo electrónico'
-                        );
-                    }
-                }
+                $this->sendCustomHtmlEmail(
+                    recipient: $thirdRegistration['email'],
+                    subject: config('envvars.mail_subject'),
+                    data: [],
+                    bladeView: 'emails.thirdRegistration',
+                );
                 DB::commit();
                 return response()->json([
                     'message' => [
@@ -163,7 +211,7 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     $textDetail = $e->getDetail();
                 } else {
                     $textMessage = 'Advertencia al registrar el alta de tercero';
-                    $textDetail = 'Si este problema persiste, contacte con un administrador';
+                    $textDetail = 'Si este problema persiste, contacte con un administrador'.$e->getMessage();
                 }
                 return response()->json([
                     'message' => [
@@ -187,9 +235,6 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                 $sql = $this->thirdRegistration::find($id);
                 if(!empty($sql)) {
                     DB::beginTransaction();
-                    $sql->nit = $thirdRegistration['nit'];
-                    $sql->email = $thirdRegistration['email'];
-                    $sql->save();
                     SupportThirdRegistration::where('third_registration', $id)->delete();
                     FormThirdRegistration::where('third_registration', $id)->delete();
                     ThirdTypeThirdRegistration::where('third_registration', $id)->delete();
@@ -229,7 +274,7 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Tipo de tercero actualizado con éxito',
+                                'text' => 'Alta de tercero actualizada con éxito',
                                 'detail' => null
                             ]
                         ]
@@ -238,8 +283,8 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Advertencia al actualizar el tipo de tercero',
-                                'detail' => 'El tipo de tercero no existe'
+                                'text' => 'Advertencia al actualizar el alta de tercero',
+                                'detail' => 'El alta de tercero no existe'
                             ]
                         ]
                     ], Response::HTTP_NOT_FOUND);
@@ -249,7 +294,7 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Advertencia al actualizar el tipo de tercero',
+                            'text' => 'Advertencia al actualizar el alta de tercero',
                             'detail' => 'Si este problema persiste, contacte con un administrador'
                         ]
                     ]
@@ -267,6 +312,8 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     AuditGroupThirdRegistration::where('third_registration', $id)->delete();
                     ThirdTypeThirdRegistration::where('third_registration', $id)->delete();
                     ThirdCheckThirdRegistration::where('third_registration', $id)->delete();
+                    FormThirdRegistrationValue::where('third_registration', $id)->delete();
+                    SupportThirdRegistrationValue::where('third_registration', $id)->delete();
                     $sql->delete();
                     DB::commit();
                     return response()->json([
@@ -281,8 +328,8 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Advertencia al eliminar el tipo de tercero',
-                                'detail' => 'El tipo de tercero no existe'
+                                'text' => 'Advertencia al eliminar el alta de tercero',
+                                'detail' => 'El alta de tercero no existe'
                             ]
                         ]
                     ], Response::HTTP_NOT_FOUND);
@@ -293,7 +340,7 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Advertencia al eliminar el tipo de tercero',
+                                'text' => 'Advertencia al eliminar el alta de tercero',
                                 'detail' => 'Si este problema persiste, contacte con un administrador'
                             ]
                         ]
@@ -313,12 +360,16 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
 
         function get(int $id){
             try {
-                $sql = $this->thirdRegistration::select(
-                    'id',
-                    'nit',
-                    'email',
+                $sql = $this->thirdRegistration::from('third_registrations as tr')
+                ->select(
+                    'tr.id as id',
+                    'tr.nit as nit',
+                    't.name as name',
+                    't.tns_id as tnsThird',
+                    'tr.email as email',
                 )
-                ->where('id', $id)   
+                ->leftJoin('thirds as t', 'tr.third', 't.id')
+                ->where('tr.id', $id)   
                 ->first();
                 if(!empty($sql)) {
                     $sql->supports = $sql->supports()
@@ -355,6 +406,122 @@ use App\Services\Interfaces\ThirdRegistrationServiceInterface;
                         [
                             'text' => 'Se ha presentado un error al buscar el tipo de tercero',
                             'detail' => 'Si este problema persiste, contacte con un administrador'.$e->getMessage()
+                        ]
+                    ]
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+        }
+
+        function cancel(int $id){
+            try {
+                $sql = $this->thirdRegistration::from('third_registrations as tr')
+                ->where('tr.id', $id)   
+                ->first();
+                if(!empty($sql)) {
+                    $status = $sql->status;
+                    if (in_array($status, ['C', 'A'])) {
+                        $textMessage = 'No se permite anular el registro';
+                        $textDetail = 'El alta de tercero se encuentra en un estado '.($status === 'A' ? 'aprobado' : 'anulado');
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => $textMessage,
+                                    'detail' => $textDetail
+                                ]
+                            ]
+                        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                    } else {
+                        $sql->status = 'C';
+                        $sql->save();
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'Registro anulado con éxito',
+                                    'detail' => ''
+                                ]
+                            ]
+                        ], Response::HTTP_OK);
+                    }
+                } else {
+                    return response()->json([
+                        'message' => [
+                            [
+                                'text' => 'El alta de tercero no existe',
+                                'detail' => 'por favor recargue la página'
+                            ]
+                        ]
+                    ], Response::HTTP_NOT_FOUND);
+                }
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'message' => [
+                        [
+                            'text' => 'Se ha presentado un error al buscar el alta de tercero',
+                            'detail' => 'Si este problema persiste, contacte con un administrador'
+                        ]
+                    ]
+                ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+        }
+
+        function sendEmail(int $id){
+            try {
+                $sql = $this->thirdRegistration::from('third_registrations as tr')
+                ->where('tr.id', $id)   
+                ->first();
+                if(!empty($sql)) {
+                    $status = $sql->status;
+                    if (in_array($status, ['C', 'A'])) {
+                        $textMessage = 'No se permite enviar correo';
+                        $textDetail = 'El alta de tercero se encuentra en un estado '.($status === 'A' ? 'aprobado' : 'anulado');
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => $textMessage,
+                                    'detail' => $textDetail
+                                ]
+                            ]
+                        ], Response::HTTP_INTERNAL_SERVER_ERROR);
+                    } else {
+                        if($sql->status === 'R') {
+                            $sql->status = 'I';
+                            $sql->save();
+                        }
+                        $emailData =  [
+                            'userName' => '',
+                            'userCode' => $sql->code,
+                        ];
+                        $this->sendCustomHtmlEmail(
+                            recipient: $sql['email'],
+                            subject: config('envvars.mail_subject'),
+                            data: $emailData,
+                            bladeView: 'emails.thirdRegistration',
+                        );
+                        return response()->json([
+                            'message' => [
+                                [
+                                    'text' => 'Correo electrónico enviado',
+                                    'detail' => ''
+                                ]
+                            ]
+                        ], Response::HTTP_OK);
+                    }
+                } else {
+                    return response()->json([
+                        'message' => [
+                            [
+                                'text' => 'El alta de tercero no existe',
+                                'detail' => 'por favor recargue la página'
+                            ]
+                        ]
+                    ], Response::HTTP_NOT_FOUND);
+                }
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'message' => [
+                        [
+                            'text' => 'Se ha presentado un error al enviar el correo',
+                            'detail' => 'Si este problema persiste, contacte con un administrador'
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

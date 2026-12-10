@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Log;
         function list(string $third, int $displayAll, int $getSpecific){
             try {
                 $thirds = explode(',', $third);
-                $sql = ['name' => '', 'nit' => '', 'active' => ''];/* collect();
+                $sql = collect();
                 $this->tnsThird::select([
                     'TERID as id',
                     'NOMBRE as name',
@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Log;
                         return $third;
                     });
                     $sql->push(...$mapped);
-                }); */
+                });
                 if (count($sql) > 0){
                     return response()->json([
                         'data' => $sql

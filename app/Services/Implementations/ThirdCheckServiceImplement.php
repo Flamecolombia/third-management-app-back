@@ -255,7 +255,8 @@
                     'message' => [
                         [
                             'text' => 'Advertencia al actualizar el checkeo de tercero',
-                            'detail' => 'Si este problema persiste, contacte con un administrador'
+                            'detail' => 'Si este problema persiste, contacte con un administrador',
+                            'error' => $e->getMessage(),
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

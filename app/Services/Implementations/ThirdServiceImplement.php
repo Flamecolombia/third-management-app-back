@@ -63,11 +63,11 @@ use Illuminate\Support\Facades\Log;
                         $tnsThird = $tnsThirds->get($third->tnsThird);
 
                         $third->nit = $tnsThird
-                            ? $tnsThird->NIT
+                            ? $this->toUtf8($tnsThird->NIT)
                             : $third->nit;
 
                         $third->name = $tnsThird
-                            ? $tnsThird->NOMBRE
+                            ? $this->toUtf8($tnsThird->NOMBRE)
                             : $third->name;
 
                         $third->hasTns = $tnsThird
@@ -259,8 +259,8 @@ use Illuminate\Support\Facades\Log;
                         ->where('TERID', $sql->tnsThird)
                         ->first();
                         $thirdTypes = $this->getThirdTypes($tnsThird);
-                        $sql->nit = $tnsThird->NIT;
-                        $sql->name = !empty($tnsThird->NOMBRE) ? $tnsThird->NOMBRE : $sql->name;
+                        $sql->nit = $this->toUtf8($tnsThird->NIT);
+                        $sql->name = !empty($tnsThird->NOMBRE) ? $this->toUtf8($tnsThird->NOMBRE) : $sql->name;
                         $sql->active = $tnsThird->INACTIVO === 'S' ? 0 : 1;
                         $sql->thirdTypes = $thirdTypes;
                     } else {

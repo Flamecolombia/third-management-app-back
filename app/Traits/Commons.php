@@ -37,5 +37,23 @@ use Illuminate\Support\Facades\DB;
             }
             return $value;
         }
+
+        /**
+         * Firebird/TNS often returns Latin-1 text; json_encode needs valid UTF-8.
+         */
+        public function toUtf8($value)
+        {
+            if (!is_string($value) || $value === '') {
+                return $value;
+            }
+
+            if (mb_check_encoding($value, 'UTF-8')) {
+                return $value;
+            }
+
+            $converted = mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
+
+            return $converted === false ? $value : $converted;
+        }
     }  
 ?>

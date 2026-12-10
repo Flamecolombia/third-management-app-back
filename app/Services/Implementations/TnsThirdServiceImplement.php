@@ -41,7 +41,10 @@ use Illuminate\Support\Facades\Log;
                 ->orderBy('NOMBRE', 'asc')
                 ->chunk(200, function ($thirds) use ($sql) {
                     $mapped = $thirds->map(function ($third) {
-                        $third->name = $third->nit.' | '.$third->name;
+                        $nit = $this->toUtf8($third->nit);
+                        $name = $this->toUtf8($third->name);
+                        $third->nit = $nit;
+                        $third->name = $nit.' | '.$name;
                         $third->active = $third->active === 'S' ? 0 : 1;
                         return $third;
                     });
@@ -50,7 +53,7 @@ use Illuminate\Support\Facades\Log;
                 if (count($sql) > 0){
                     return response()->json([
                         'data' => $sql
-                    ], Response::HTTP_OK);
+                    ], Response::HTTP_OK, [], JSON_INVALID_UTF8_SUBSTITUTE);
                 } else {
                     return response()->json([
                         'message' => [
@@ -90,16 +93,16 @@ use Illuminate\Support\Facades\Log;
                 if (!is_null($tnsThird)) {
                     $thirdTypes = $this->getThirdTypes($tnsThird);
                     $data = [
-                        'nit' => $tnsThird->NIT,
-                        'name' => $tnsThird->NOMBRE,
-                        'email' => $tnsThird->EMAIL,
+                        'nit' => $this->toUtf8($tnsThird->NIT),
+                        'name' => $this->toUtf8($tnsThird->NOMBRE),
+                        'email' => $this->toUtf8($tnsThird->EMAIL),
                         'thirdTypes' => $thirdTypes,
                         'active' => $tnsThird->INACTIVO === 'S' ? 0 : 1,
                     ];
                 }
                 return response()->json([
                     'data' => $data
-                ], Response::HTTP_OK);
+                ], Response::HTTP_OK, [], JSON_INVALID_UTF8_SUBSTITUTE);
             } catch (\Throwable $e) {
                 return response()->json([
                     'message' => [

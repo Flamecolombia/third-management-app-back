@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Log;
 
         function __construct(){
             $this->tnsThird = new TnsThird;
-        }    
+        }
 
         function list(string $third, int $displayAll, int $getSpecific){
             try {
@@ -66,7 +66,8 @@ use Illuminate\Support\Facades\Log;
                     'message' => [
                         [
                             'text' => 'Se ha presentado un error al cargar los terceros de tns',
-                            'detail' => 'intente recargando la página'
+                            'detail' => 'intente recargando la página',
+                            'message' => $e->getMessage()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

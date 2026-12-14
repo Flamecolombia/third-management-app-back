@@ -6,5 +6,6 @@
         function list();
         function get(int $id);
         function update(array $data, string $ip);
+        function downloadFile(string $url);
     }
 ?>

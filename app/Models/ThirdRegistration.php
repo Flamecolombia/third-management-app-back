@@ -41,16 +41,15 @@ class ThirdRegistration extends Model
         return ['code'];
     }
 
-    public function supports()
+    public function auditors()
     {
         return $this->belongsToMany(
-            Support::class,
-            'supports_third_registrations',
+            Auditor::class,
+            'auditors_third_registrations',
             'third_registration',
-            'support'
+            'auditor'
         )->select([
-            'supports.id',
-            'supports.name',
+            'auditors.id',
         ]);
     }
 
@@ -68,16 +67,16 @@ class ThirdRegistration extends Model
         ]);
     }
 
-    public function auditGroups()
+    public function supports()
     {
         return $this->belongsToMany(
-            AuditGroup::class,
-            'audit_groups_third_registrations',
+            Support::class,
+            'supports_third_registrations',
             'third_registration',
-            'audit_group'
+            'support'
         )->select([
-            'audit_groups.id',
-            'audit_groups.name',
+            'supports.id',
+            'supports.name',
         ]);
     }
 

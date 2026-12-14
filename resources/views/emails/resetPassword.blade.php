@@ -1,7 +1,3 @@
-@php
-    $cleanBase64 = preg_replace('/^data:image\/\w+;base64,/', '', config('longtextinventory.email_logo_image'));
-    $binaryImage = base64_decode($cleanBase64);
-@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -89,7 +85,7 @@
     <div class="container">
         <div class="logo-wrapper">
             <img
-                src="{{ $message->embedData($binaryImage, 'logo.png', 'image/png') }}"
+                src="{{ asset('images/email-logo.png') }}"
                 alt="Logo"
                 class="logo"
             >

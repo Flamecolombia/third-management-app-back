@@ -35,6 +35,7 @@ class SupportController extends Controller
     function get(int $id){
         return $this->service->get($id);
     }
+
     function downloadTemplate(){
         $url = urldecode($this->request->query('url'));
         return $this->service->downloadTemplate($url);

@@ -1,7 +1,3 @@
-@php
-    $cleanBase64 = preg_replace('/^data:image\/\w+;base64,/', '', config('longtextinventory.email_logo_image'));
-    $binaryImage = base64_decode($cleanBase64);
-@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -92,26 +88,30 @@
     <div class="container">
         <div class="logo-wrapper">
             <img
-                src="{{ $message->embedData($binaryImage, 'logo.png', 'image/png') }}"
+                src="{{ asset('images/email-logo.png') }}"
                 alt="Logo"
                 class="logo"
             >
         </div>
         <h1> Sistema de control de datos de tercero FLAME </h1>
         <p>
-            Para iniciar el proceso de diligenciamiento de información, ingrese al 
-            <a href="{{ config('envvars.third_management_url') ?? '#' }}" class="link-redirect">este enlace</a>.
+            Para iniciar el diligenciamiento, por favor acceda a 
+            <a href="{{ $existsUser ? config('envvars.third_management_url') : config('envvars.request_reset_password_url') }}"
+                class="link-redirect"
+            >
+                este enlace
+            </a>
         </p>
 
         <div class="notice-box">
             <p class="notice-text" style="margin-bottom: 10px;">
                 <strong>Importante:</strong> Su usuario es el número de documento con el que inició el proceso.
             </p>
-            <p class="notice-subtext" style="margin: 0; font-size: 14px; color: #334155; line-height: 1.5;">
+            <!-- <p class="notice-subtext" style="margin: 0; font-size: 14px; color: #334155; line-height: 1.5;">
                 Si no conoce o no recuerda su contraseña, puede restablecerla desde la interfaz de
                 <em>«reestablecimiento de contraseña»</em> en
                 <a href="{{ config('envvars.request_reset_password_url') ?? '#' }}" class="link-redirect">este enlace</a>.
-            </p>
+            </p> -->
         </div>
     </div>
 

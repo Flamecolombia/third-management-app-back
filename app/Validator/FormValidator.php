@@ -37,6 +37,10 @@
                     'required',
                     'json'
                 ],
+                'order' => [
+                    'required',
+                    'integer'
+                ],
                 'active' => [
                     'required',
                     'boolean'
@@ -57,6 +61,8 @@
                 'version.max' => 'La versión debe tener un máximo de 10 caracteres',
                 'structure.required' => 'La estructura es requerida',
                 'structure.json' => 'La estructura debe ser un JSON válido',
+                'order.required' => 'Debe indicar el orden de presentación',
+                'order.integer' => 'El orden de presentación debe ser un numero entero',
                 'active.required' => 'Debe indicar si el formulario se encuentra activo o inactivo',
                 'active.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el formulario se encuentra activo o inactivo (true, false, 0, 1, "0" o "1")',
             ];

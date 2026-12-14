@@ -14,8 +14,6 @@
     use Carbon\Carbon;
     use Illuminate\Support\Str;
 
-use function PHPUnit\Framework\isNull;
-
     class AuthServiceImplement implements AuthServiceInterface{
 
         use Commons, SendEmail;

@@ -30,4 +30,10 @@ return [
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
+
+    'brevo' => [
+        'api_key' => env('MAIL_API_KEY'),
+        'sender_email' => env('MAIL_FROM_ADDRESS'),
+        'sender_name' => env('MAIL_FROM_NAME'),
+    ],
 ];

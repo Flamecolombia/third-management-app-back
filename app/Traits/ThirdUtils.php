@@ -4,6 +4,7 @@
 use App\Models\FormDatabaseTableColumn;
 use App\Models\ThirdType;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
     trait ThirdUtils
     {
@@ -22,21 +23,22 @@ use Illuminate\Support\Facades\DB;
             return $thirdTypes;
         }
 
-        public function fillFormDatas($forms, $tnsThird) {
-            $formsData = [];
-            foreach($forms as $form) {
-                $formId = $form->id;
-                $queryFormTables = FormDatabaseTableColumn::from('forms_database_table_columns as fdtc')
-                ->select(
-                    'dtc.column_name as columnName',
-                    'dtc.connection as connection',
-                    'dtc.third_key as thirdKey',
-                    'dtc.table_name as tableName',
-                    'fdtc.element as element'
-                )
-                ->join('database_table_columns as dtc', 'fdtc.database_table_column', 'dtc.id')
-                ->where('fdtc.form', $formId)
-                ->get();
+        public function fillFormDatas($tnsThird, $formId, $elements) {
+            $queryFormTables = FormDatabaseTableColumn::from('forms_database_table_columns as fdtc')
+            ->select(
+                'dtc.column_name as columnName',
+                'dtc.connection as connection',
+                'dtc.third_key as thirdKey',
+                'dtc.table_name as tableName',
+                'dtc.default_on_null as defaultOnNull',
+                'fdtc.element as element'
+            )
+            ->join('database_table_columns as dtc', 'fdtc.database_table_column', 'dtc.id')
+            ->where('fdtc.form', $formId)
+            ->whereIn('fdtc.element', $elements)
+            ->get();
+ 
+            if($queryFormTables->isNotEmpty()) {
                 $databaseTables = collect($queryFormTables)
                 ->groupBy(fn ($item) =>
                     $item['connection'] . '|' .
@@ -55,8 +57,11 @@ use Illuminate\Support\Facades\DB;
                         'connection' => $first['connection'],
                         'thirdKey' => $first['thirdKey'],
                         'columns' => $items->values()->map(
-                            fn ($item, $index) =>
-                                $item['columnName'] . ' as f' . $index
+                           fn ($item, $index) =>
+                            'COALESCE(' .
+                            $item['columnName'] . ', ' .
+                            $this->formatDefaultOnNull($item['defaultOnNull']) .
+                            ') as f' . $index
                         )->toArray(),
                         'aliases' => $aliases->toArray(),
                     ];
@@ -64,35 +69,51 @@ use Illuminate\Support\Facades\DB;
                 ->values()
                 ->toArray();
 
-                $arrayData = [];
+                if(count($databaseTables) > 0) {
+                    $arrayData = [];
+                    foreach ($databaseTables as $item) {
+                        $query = DB::connection($item['connection'])
+                            ->table($item['table'])
+                            ->selectRaw(implode(', ', $item['columns']))
+                            ->where($item['thirdKey'], $tnsThird)
+                            ->first();
 
-                foreach ($databaseTables as $item) {
-                    $query = DB::connection($item['connection'])
-                        ->table($item['table'])
-                        ->select($item['columns'])
-                        ->where($item['thirdKey'], $tnsThird)
-                        ->first();
+                        if (!empty($query)) {
 
-                    if (!empty($query)) {
+                            $filtered = array_filter(
+                                (array) $query,
+                                fn ($value) => $value !== null && trim((string) $value) !== ''
+                            );
 
-                        $filtered = array_filter(
-                            (array) $query,
-                            fn ($value) => $value !== null && trim((string) $value) !== ''
-                        );
+                            foreach ($filtered as $key => $value) {
+                                $key = strtolower($key);
+                                $originalKey = $item['aliases'][$key];
 
-                        foreach ($filtered as $key => $value) {
-                            $originalKey = $item['aliases'][$key];
-
-                            $arrayData[$originalKey] = $value;
+                                $arrayData[$originalKey] = $value;
+                            }
                         }
                     }
+                    return $arrayData;
+                } else {
+                    return [];
                 }
-
-                if (count($arrayData) > 0) {
-                    $formsData[$formId] = $arrayData;
-                }
+            } else {
+                return [];
             }
-            return $formsData;
+        }
+
+        function formatDefaultOnNull($value)
+        {
+            if ($value === null) {
+                return 'NULL';
+            }
+            if (is_bool($value)) {
+                return $value ? '1' : '0';
+            }
+            if (is_numeric($value)) {
+                return $value;
+            }
+            return "'" . str_replace("'", "''", $value) . "'";
         }
     }  
 ?>

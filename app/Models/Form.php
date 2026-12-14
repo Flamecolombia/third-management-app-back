@@ -21,6 +21,7 @@ class Form extends Model
         'name',
         'version',
         'structure',
+        'order',
         'active',
         'created_at',
         'updated_at',

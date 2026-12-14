@@ -3,20 +3,20 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Services\Implementations\AuditGroupServiceImplement;
+use App\Services\Implementations\AuditorServiceImplement;
 
-class AuditGroupController extends Controller
+class AuditorController extends Controller
 {
     private $service;
     private $request;
 
-    public function __construct(Request $request, AuditGroupServiceImplement $service) { 
+    public function __construct(Request $request, AuditorServiceImplement $service) { 
             $this->request = $request;
             $this->service = $service;
     }
 
-    function list(string $thirdType, string $displayAll, int $getSpecific) {
-        return $this->service->list($thirdType, $displayAll, $getSpecific);
+    function list(string $thirdType, string $displayAll, int $getSpecific, int $getForms, int $getSupports) {
+        return $this->service->list($thirdType, $displayAll, $getSpecific, $getForms, $getSupports);
     }
 
     function create(){

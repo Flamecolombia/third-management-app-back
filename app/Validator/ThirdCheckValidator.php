@@ -63,10 +63,10 @@ use Illuminate\Validation\Rule;
                 'forms.array' => 'Los formularios deben corresponder a una lista válida',
                 'forms.*.exists' => 'Uno o mas de los formularios ingresados, no existe',
                 'forms.*.integer' => 'Uno o mas de los formularios ingresados, tienen un tipo de dato inválido',
-                'required.required' => 'Debe indicar si el checkeo es obligatorio',
-                'required.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el checkeo es obligatorio u opcional (true, false, 0, 1, "0" o "1")',
-                'active.required' => 'Debe indicar si el checkeo se encuentra activo o inactivo',
-                'active.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el checkeo se encuentra activo o inactivo (true, false, 0, 1, "0" o "1")',
+                'required.required' => 'Debe indicar si el chequeo es obligatorio',
+                'required.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el chequeo es obligatorio u opcional (true, false, 0, 1, "0" o "1")',
+                'active.required' => 'Debe indicar si el chequeo se encuentra activo o inactivo',
+                'active.boolean' => 'Debe usar alguno de los siguientes valores para indicar si el chequeo se encuentra activo o inactivo (true, false, 0, 1, "0" o "1")',
             ];
         }
     }

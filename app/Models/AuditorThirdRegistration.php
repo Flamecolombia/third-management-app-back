@@ -4,9 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class AuditGroupUser extends Model
+class AuditorThirdRegistration extends Model
 {
-    public $table = "audit_groups_users";
+    public $table = "auditors_third_registrations";
 
     /**
      * The attributes that are mass assignable.
@@ -15,9 +15,10 @@ class AuditGroupUser extends Model
      */
     protected $fillable = [
         'id',
-        'name',
-        'audit_group',
-        'user',
+        'auditor',
+        'third_registration',
+        'approved',
+        'approval_date',
         'created_at',
         'updated_at',
     ];

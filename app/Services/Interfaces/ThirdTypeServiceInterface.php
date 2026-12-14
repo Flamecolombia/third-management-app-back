@@ -7,10 +7,8 @@
             string $thirdType,
             int $displayAll,
             int $getSpecific,
-            int $getSupports,
-            int $getForms,
             int $getThirdCheks,
-            int $getAuditGroups,
+            int $getAuditors
         );
         function create(array $zone);
         function update(array $zone, int $id);

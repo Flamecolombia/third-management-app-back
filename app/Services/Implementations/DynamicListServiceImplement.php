@@ -303,6 +303,7 @@
         }
 
         function getCustomList(array $data){
+            $dynamicListName = '';
             try {
                 $dynamicList = $data['dynamicList'];
                 $metadata = $this->dynamicList::select(
@@ -328,7 +329,7 @@
                 $value = trim($metadata->valueColumn);
                 $activeColumn =  trim($metadata->activeColumn ?? '');
                 $activeType = trim($metadata->activeType ?? '');
-                $activeTrueValue = trim($metadata->activeTrueValue ?? '');
+                $activeTrueValue = $metadata->activeTrueValue;
                 $dynamicListName = $metadata->dynamicListName;
 
                 $activeTypesConvertions = [
@@ -352,9 +353,13 @@
                         'value' => $conditionValue,
                     ];
                 }
+
                 $activeSelect = !empty($activeColumn) 
                 ? 'mt.' . strtoupper($activeColumn) . ' as ' . $activeColumn 
                 : DB::raw('1 as "ACTIVE"');
+
+                $valueToAdd = isset($data['value']) ? $data['value'] : null;
+
                 $sql = DB::connection($connection)
                 ->table($mainTable. ' as mt')
                 ->select(
@@ -362,9 +367,18 @@
                     'mt.'.$value.' as value',
                     $activeSelect
                 )
-                ->when(!empty($activeColumn), function ($query) use ($activeColumn, $activeTrueValue, $activeType, $activeTypesConvertions) {
-                    $activeTrueValue = $activeType == 'str' ? strval($activeTrueValue) : filter_var($activeTrueValue, constant($activeTypesConvertions[$activeType]));
-                    return $query->where('mt.'.$activeColumn , $activeTrueValue);
+                ->when(!empty($activeColumn), function ($query) use ($activeColumn, $activeTrueValue, $value, $valueToAdd) {
+                    $activeTrueValue = json_decode($activeTrueValue);
+                    $activeColumn = 'mt.'.$activeColumn;
+                    $query->where(function ($q) use ($activeColumn, $activeTrueValue) {
+                        foreach ($activeTrueValue as $item) {
+                            if ($item === null) {
+                                $q->orWhereNull($activeColumn);
+                            } else {
+                                $q->orWhere($activeColumn, $item);
+                            }
+                        }
+                    })->orWhere($value, $valueToAdd);
                 })
                 ->when(count($whereConditions) > 0, function ($query) use ($whereConditions) {
                     foreach ($whereConditions as $condition) {
@@ -393,7 +407,8 @@
                     'message' => [
                         [
                             'text' => 'Se ha presentado un error al cargar la lista dinámica ('.$dynamicListName.')',
-                            'detail' => 'Por favor, informe a un administrador'.$e->getMessage()
+                            'detail' => 'Por favor, informe a un administrador',
+                            'error' => $e->getMessage().' '.$e->getLine()
                         ]
                     ]
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);

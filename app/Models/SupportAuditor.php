@@ -5,11 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class AuditGroupThirdType extends Model
+class SupportAuditor extends Model
 {
     use HasFactory;
 
-    public $table = "audit_groups_third_types";
+    public $table = 'supports_auditors';
 
     /**
      * The attributes that are mass assignable.
@@ -18,10 +18,10 @@ class AuditGroupThirdType extends Model
      */
     protected $fillable = [
         'id',
-        'third_type',
-        'audit_group',
+        'support',
+        'auditor',
         'created_at',
-        'deleted_at'
+        'updated_at',
     ];
 
     /**
@@ -30,5 +30,6 @@ class AuditGroupThirdType extends Model
      * @var array<int, string>
      */
     protected $hidden = [
+        'pivot'
     ];
 }

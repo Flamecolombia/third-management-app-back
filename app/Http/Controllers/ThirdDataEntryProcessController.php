@@ -26,4 +26,9 @@ class ThirdDataEntryProcessController extends Controller
     function update(){
         return $this->service->update($this->request->all(), $this->request->ip());
     }
+
+    function downloadFile(){
+        $url = urldecode($this->request->query('url'));
+        return $this->service->downloadFile($url);
+    }
 }

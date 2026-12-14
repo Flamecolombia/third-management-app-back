@@ -20,8 +20,13 @@ class DatabaseTableColumn extends Model
         'id',
         'column_name',
         'table_name',
+        'third_key',
         'connection',
+        'insert_order',
+        'default_on_null',
         'active',
+        'created_at',
+        'updated_at',
     ];
 
     /**

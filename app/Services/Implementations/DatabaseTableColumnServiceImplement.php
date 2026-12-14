@@ -21,7 +21,8 @@
                 $databaseTableColumns = explode(',', urldecode($databaseTableColumn));
                 $sql = $this->databaseTableColumn->select(
                     'id',
-                    DB::raw('CONCAT(column_name, " (", table_name, ")") as name')
+                    DB::raw('CONCAT(column_name, " (", table_name, ")") as name'),
+                    'active'
                 )
                 ->when($getSpecific === 1, function ($query) use ($databaseTableColumns) {
                     return $query->whereIn('id', $databaseTableColumns);

@@ -25,7 +25,7 @@ class RoleSeeder extends Seeder
         $permissionsGroupThird = PermissionsGroup::where('name', 'third')->value('id');
         $permissionsGroupSupport = PermissionsGroup::where('name', 'support')->value('id');
         $permissionsGroupThirdType = PermissionsGroup::where('name', 'thirdType')->value('id');
-        $permissionsGroupAuditGroup = PermissionsGroup::where('name', 'auditGroup')->value('id');
+        $permissionsGroupAuditor = PermissionsGroup::where('name', 'auditor')->value('id');
         $permissionsGroupForm = PermissionsGroup::where('name', 'form')->value('id');
         $permissionsGroupThirdRegistration = PermissionsGroup::where('name', 'thirdRegistration')->value('id');
         $permissionsGroupThirdCheck = PermissionsGroup::where('name', 'thirdCheck')->value('id');
@@ -251,41 +251,41 @@ class RoleSeeder extends Seeder
         
         /*
             |--------------------------------------------------------------------------
-            | Audit groups permissions
+            | Auditor permissions
             |--------------------------------------------------------------------------
         */
         Permission::create([
-            'name' => 'auditGroup.list',
-            'caption' => 'Listar Grupos de Auditoría',
-            'permissions_group' => $permissionsGroupAuditGroup,
+            'name' => 'auditor.list',
+            'caption' => 'Listar Auditores',
+            'permissions_group' => $permissionsGroupAuditor,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
         Permission::create([
-            'name' => 'auditGroup.create',
-            'caption' => 'Crear Grupos de Auditoría',
-            'permissions_group' => $permissionsGroupAuditGroup,
+            'name' => 'auditor.create',
+            'caption' => 'Crear Auditores',
+            'permissions_group' => $permissionsGroupAuditor,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
         Permission::create([
-            'name' => 'auditGroup.update',
-            'caption' => 'Actualizar Grupo de Auditoría',
-            'permissions_group' => $permissionsGroupAuditGroup,
+            'name' => 'auditor.update',
+            'caption' => 'Actualizar Auditores',
+            'permissions_group' => $permissionsGroupAuditor,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
         
         Permission::create([
-            'name' => 'auditGroup.get',
-            'caption' => 'Consultar Grupo de Auditoría',
-            'permissions_group' => $permissionsGroupAuditGroup,
+            'name' => 'auditor.get',
+            'caption' => 'Consultar Auditores',
+            'permissions_group' => $permissionsGroupAuditor,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
         Permission::create([
-            'name' => 'auditGroup.delete',
-            'caption' => 'Eliminar Grupo de Auditoría',
-            'permissions_group' => $permissionsGroupAuditGroup,
+            'name' => 'auditor.delete',
+            'caption' => 'Eliminar Auditores',
+            'permissions_group' => $permissionsGroupAuditor,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
@@ -377,6 +377,13 @@ class RoleSeeder extends Seeder
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
+        Permission::create([
+            'name' => 'thirdRegistration.sendEmail',
+            'caption' => 'Reenviar correo',
+            'permissions_group' => $permissionsGroupThirdRegistration,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole]);
+
         /*
             |--------------------------------------------------------------------------
             | Third Check permissions
@@ -384,35 +391,35 @@ class RoleSeeder extends Seeder
         */
         Permission::create([
             'name' => 'thirdCheck.list',
-            'caption' => 'Listar Checkeos de Tercero',
+            'caption' => 'Listar Chequeos de Tercero',
             'permissions_group' => $permissionsGroupThirdCheck,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
         Permission::create([
             'name' => 'thirdCheck.create',
-            'caption' => 'Crear Checkeo de Tercero',
+            'caption' => 'Crear Chequeo de Tercero',
             'permissions_group' => $permissionsGroupThirdCheck,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
         Permission::create([
             'name' => 'thirdCheck.update',
-            'caption' => 'Actualizar Checkeo de Tercero',
+            'caption' => 'Actualizar Chequeo de Tercero',
             'permissions_group' => $permissionsGroupThirdCheck,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
         
         Permission::create([
             'name' => 'thirdCheck.get',
-            'caption' => 'Consultar Checkeo de Tercero',
+            'caption' => 'Consultar Chequeo de Tercero',
             'permissions_group' => $permissionsGroupThirdCheck,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);
 
         Permission::create([
             'name' => 'thirdCheck.delete',
-            'caption' => 'Eliminar Checkeo de Tercero',
+            'caption' => 'Eliminar Chequeo de Tercero',
             'permissions_group' => $permissionsGroupThirdCheck,
             'guard_name' => 'api'
         ])->syncRoles([$rootRole]);

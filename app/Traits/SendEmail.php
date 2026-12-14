@@ -2,12 +2,13 @@
 
 namespace App\Traits;
 
-use App\Mail\SendEmail as MailSendEmail;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
+use App\Services\Interfaces\BrevoServiceInterface;
 
 trait SendEmail
 {
+    /**
+     * Envío individual.
+     */
     protected function sendCustomHtmlEmail(
         string $recipient,
         string $subject,
@@ -15,20 +16,24 @@ trait SendEmail
         string $bladeView
     ): ?string {
 
-        try {
+        return app(BrevoServiceInterface::class)->send(
+            recipient: $recipient,
+            subject: $subject,
+            data: $data,
+            bladeView: $bladeView
+        );
+    }
 
-            if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
-                return null;
-            }
-            $sentMessage = Mail::to($recipient)->send(
-                new MailSendEmail($subject, $data, $bladeView)
-            );
-            $messageId = $sentMessage?->getMessageId();
-            Log::info('entro');
-            return true;
-        } catch (\Throwable $e) {
-            Log::info($e);
-            return false;
-        }
+    protected function sendCustomHtmlEmails(
+        array $recipients,
+        string $subject,
+        string $bladeView
+    ): array {
+
+        return app(BrevoServiceInterface::class)->sendBatch(
+            recipients: $recipients,
+            subject: $subject,
+            bladeView: $bladeView
+        );
     }
 }

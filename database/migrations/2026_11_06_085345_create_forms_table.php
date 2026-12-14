@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('name', 150)->collation('utf8mb4_unicode_ci');
             $table->string('version', 10)->collation('utf8mb4_unicode_ci');
             $table->json('structure');
+            $table->integer('order');
             $table->boolean('active')->default(1);
             $table->unique(['name', 'version'], 'name_version');
             $table->timestamps();

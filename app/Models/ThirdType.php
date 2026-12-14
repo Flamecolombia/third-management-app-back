@@ -20,33 +20,6 @@ class ThirdType extends Model
         'active'
     ];
 
-    public function supports()
-    {
-        return $this->belongsToMany(
-            Support::class,
-            'supports_third_types',
-            'third_type',
-            'support'
-        )->select([
-            'supports.id',
-            'supports.name',
-        ]);
-    }
-
-    public function forms()
-    {
-        return $this->belongsToMany(
-            Form::class,
-            'forms_third_types',
-            'third_type',
-            'form'
-        )->select([
-            'forms.id',
-            'forms.name',
-            'forms.structure',
-        ]);
-    }
-
     public function thirdChecks()
     {
         return $this->belongsToMany(
@@ -60,16 +33,15 @@ class ThirdType extends Model
         ]);
     }
 
-    public function auditGroups()
+    public function auditors()
     {
         return $this->belongsToMany(
-            AuditGroup::class,
-            'audit_groups_third_types',
+            Auditor::class,
+            'auditors_third_types',
             'third_type',
-            'audit_group'
+            'auditor'
         )->select([
-            'audit_groups.id',
-            'audit_groups.name',
+            'auditors.id',
         ]);
     }
 

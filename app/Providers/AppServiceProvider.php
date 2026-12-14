@@ -10,6 +10,8 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Third;
 use App\Observers\GlobalObserver;
+use App\Services\Implementations\BrevoServiceImplement;
+use App\Services\Interfaces\BrevoServiceInterface;
 use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,8 +21,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            BrevoServiceInterface::class,
+            BrevoServiceImplement::class
+        );
     }
+    
 
     /**
      * Bootstrap any application services.

@@ -70,10 +70,10 @@ class PermissionsGroupSeeder extends Seeder
         ]);
 
         PermissionsGroup::create([
-            'name' => 'auditGroup',
-            'route_name' => 'auditGroup',
-            'route_path' => '/auditGroup',
-            'caption' => 'Grupo de Auditoría',
+            'name' => 'auditor',
+            'route_name' => 'auditor',
+            'route_path' => '/auditor',
+            'caption' => 'Auditor',
             'menu_group' => $menuGroupConfigurations,
             'menu' => 1,
         ]);
@@ -100,7 +100,7 @@ class PermissionsGroupSeeder extends Seeder
             'name' => 'thirdCheck',
             'route_name' => 'thirdCheck',
             'route_path' => '/thirdCheck',
-            'caption' => 'Checkeo de Tercero',
+            'caption' => 'Chequeo de Tercero',
             'menu_group' => $menuGroupConfigurations,
             'menu' => 1,
         ]);

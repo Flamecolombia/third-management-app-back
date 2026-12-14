@@ -46,6 +46,7 @@
                             ->orWhereIn('s.id', $supports);
                     });
                 })
+                ->orderBy('s.name')
                 ->get();
 
                 $parameters = $this->getParameterValue(['SupportExtensions']);

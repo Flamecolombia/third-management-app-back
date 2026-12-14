@@ -16,7 +16,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             MenuGroupSeeder::class,
             PermissionsGroupSeeder::class,
-            RoleSeeder::class, 
+            RoleSeeder::class,
+            ParametrizationSeeder::class, 
         ]);
     }
 }

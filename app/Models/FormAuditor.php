@@ -5,11 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class FormAuditGroup extends Model
+class FormAuditor extends Model
 {
     use HasFactory;
 
-    public $table = "forms_audit_groups";
+    public $table = "forms_auditors";
 
     /**
      * The attributes that are mass assignable.
@@ -19,7 +19,7 @@ class FormAuditGroup extends Model
     protected $fillable = [
         'id',
         'form',
-        'audit_group',
+        'auditor',
         'created_at',
         'updated_at',
     ];

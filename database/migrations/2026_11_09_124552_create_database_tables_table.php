@@ -19,8 +19,8 @@ return new class extends Migration
             $table->string('value', 50)->collation('utf8mb4_unicode_ci');
             $table->string('active_column', 50)->nullable()->collation('utf8mb4_unicode_ci');
             $table->string('active_type', 10)->nullable()->collation('utf8mb4_unicode_ci');
-            $table->string('active_true_value', 10)->nullable()->collation('utf8mb4_unicode_ci');
-            $table->string('active_false_value', 10)->nullable()->collation('utf8mb4_unicode_ci');
+            $table->json('active_true_value')->nullable();
+            $table->json('active_false_value')->nullable();
             $table->boolean('active');
             $table->timestamps();
         });

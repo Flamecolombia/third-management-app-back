@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('third_key', 50)->collation('utf8mb4_unicode_ci');
             $table->string('connection', 50)->collation('utf8mb4_unicode_ci');
             $table->integer('insert_order');
+            $table->string('default_on_null', 10)->collation('utf8mb4_unicode_ci');
             $table->boolean('active');
             $table->timestamps();
         });

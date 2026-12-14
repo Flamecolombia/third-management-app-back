@@ -11,13 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('supports_audit_groups', function (Blueprint $table) {
+        Schema::create('supports_auditors', function (Blueprint $table) {
             $table->bigIncrements('id')->unsigned();
             $table->unsignedBigInteger('support');
-            $table->unsignedBigInteger('audit_group');
+            $table->unsignedBigInteger('auditor');
             $table->foreign('support')->references('id')->on('supports');
-            $table->foreign('audit_group')->references('id')->on('audit_groups');
-            $table->unique(['audit_group', 'support'], 'support_audit_group');
+            $table->foreign('auditor')->references('id')->on('auditors');
+            $table->unique(['support', 'auditor'], 'support_auditor');
             $table->timestamps();
         });
     }
@@ -27,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('supports_audit_groups');
+        Schema::dropIfExists('supports_auditors');
     }
 };

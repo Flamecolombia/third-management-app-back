@@ -4,9 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class AuditGroup extends Model
+class Auditor extends Model
 {
-    public $table = "audit_groups";
+    public $table = "auditors";
 
     /**
      * The attributes that are mass assignable.
@@ -15,35 +15,19 @@ class AuditGroup extends Model
      */
     protected $fillable = [
         'id',
-        'name',
+        'user',
         'observation',
-        'criterion',
-        'at_least',
         'active',
         'created_at',
         'updated_at',
     ];
 
-    public function users()
-    {
-        return $this->belongsToMany(
-            User::class,
-            'audit_groups_users',
-            'audit_group',
-            'user'
-        )->select([
-            'users.id',
-            'users.name',
-            'users.email',
-        ]);
-    }
-
     public function forms()
     {
         return $this->belongsToMany(
             Form::class,
-            'forms_audit_groups',
-            'audit_group',
+            'forms_auditors',
+            'auditor',
             'form'
         )->select([
             'forms.id',
@@ -55,8 +39,8 @@ class AuditGroup extends Model
     {
         return $this->belongsToMany(
             Support::class,
-            'supports_audit_groups',
-            'audit_group',
+            'supports_auditors',
+            'auditor',
             'support'
         )->select([
             'supports.id',

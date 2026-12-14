@@ -36,4 +36,11 @@ class DatabaseTable extends Model
      */
     protected $hidden = [
     ];
+
+    protected $casts = [
+        'active_true_value' => 'array',
+        'activeTrueValue' => 'array',
+        'active_false_value' => 'array',
+        'activeFalseValue' => 'array',
+    ];
 }

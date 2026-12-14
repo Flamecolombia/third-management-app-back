@@ -73,7 +73,7 @@
                         'message' => [
                             [
                                 'text' => 'No hay registros para mostrar',
-                                'detail' => 'Aún no se ha registrado ningún checkeo de tercero'
+                                'detail' => 'Aún no se ha registrado ningún chequeo de tercero'
                             ]
                         ]
                     ], Response::HTTP_NOT_FOUND);
@@ -82,7 +82,7 @@
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Se ha presentado un error al cargar los checkeos de tercero',
+                            'text' => 'Se ha presentado un error al cargar los chequeos de tercero',
                             'detail' => 'intente recargando la página'
                         ]
                     ]
@@ -131,7 +131,7 @@
                     Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->putFileAs($file, $filePath);
                     if(!Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->exists($filePath)) {
                         throw new CustomException(
-                            'No se ha podido registrar el checkeo de tercero',
+                            'No se ha podido registrar el chequeo de tercero',
                             0,
                             'Falló la carga del documento en el repositorio'
                         );
@@ -143,7 +143,7 @@
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Checkeo de tercero registrado con éxito',
+                            'text' => 'Chequeo de tercero registrado con éxito',
                             'detail' => null
                         ]
                     ]
@@ -154,7 +154,7 @@
                     $textMessage = $e->getMessage();
                     $textDetail = $e->getDetail();
                 } else {
-                    $textMessage = 'Advertencia al registrar el checkeo de tercero';
+                    $textMessage = 'Advertencia al registrar el chequeo de tercero';
                     $textDetail = 'Si este problema persiste, contacte con un administrador'.$e->getMessage();
                 }
                 return response()->json([
@@ -170,7 +170,7 @@
 
         function update(array $thirdCheck, int $id){
             try {
-                $validation = $this->validate($this->validator, $thirdCheck, $id, 'actualizar', 'checkeo de tercero', null);
+                $validation = $this->validate($this->validator, $thirdCheck, $id, 'actualizar', 'chequeo de tercero', null);
                 if ($validation['success'] === false) {
                     return response()->json([
                         'message' => $validation['message']
@@ -222,7 +222,7 @@
                         Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->putFileAs($file, $filePath);
                         if(!Storage::disk(env('EXTERNAL_FILES_DISK_NAME'))->exists($filePath)) {
                             throw new CustomException(
-                                'No se ha podido registrar el checkeo de tercero',
+                                'No se ha podido registrar el chequeo de tercero',
                                 0,
                                 'Falló la carga del documento en el repositorio'
                             );
@@ -234,7 +234,7 @@
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Checkeo de tercero actualizado con éxito',
+                                'text' => 'Chequeo de tercero actualizado con éxito',
                                 'detail' => null
                             ]
                         ]
@@ -244,7 +244,7 @@
                         'message' => [
                             [
                                 'text' => 'Advertencia al actualizar el registro',
-                                'detail' => 'El checkeo de tercero no existe'
+                                'detail' => 'El chequeo de tercero no existe'
                             ]
                         ]
                     ], Response::HTTP_NOT_FOUND);
@@ -254,7 +254,7 @@
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Advertencia al actualizar el checkeo de tercero',
+                            'text' => 'Advertencia al actualizar el chequeo de tercero',
                             'detail' => 'Si este problema persiste, contacte con un administrador',
                             'error' => $e->getMessage(),
                         ]
@@ -276,7 +276,7 @@
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Checkeo de tercero eliminado con éxito',
+                                'text' => 'Chequeo de tercero eliminado con éxito',
                                 'detail' => null
                             ]
                         ]
@@ -286,7 +286,7 @@
                         'message' => [
                             [
                                 'text' => 'Advertencia al eliminar el registro',
-                                'detail' => 'El checkeo de tercero no existe'
+                                'detail' => 'El chequeo de tercero no existe'
                             ]
                         ]
                     ], Response::HTTP_NOT_FOUND);
@@ -297,7 +297,7 @@
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'Advertencia al eliminar el checkeo de tercero',
+                                'text' => 'Advertencia al eliminar el chequeo de tercero',
                                 'detail' => 'Si este problema persiste, contacte con un administrador'
                             ]
                         ]
@@ -307,7 +307,7 @@
                         'message' => [
                             [
                                 'text' => 'No se permite eliminar el registro',
-                                'detail' => 'El checkeo de tercero se encuentra asociada a otro registro'
+                                'detail' => 'El chequeo de tercero se encuentra asociada a otro registro'
                             ]
                         ]
                     ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -342,7 +342,7 @@
                     return response()->json([
                         'message' => [
                             [
-                                'text' => 'El checkeo de tercero no existe',
+                                'text' => 'El chequeo de tercero no existe',
                                 'detail' => 'por favor recargue la página'
                             ]
                         ]
@@ -352,7 +352,7 @@
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Se ha presentado un error al consultar el checkeo de tercero',
+                            'text' => 'Se ha presentado un error al consultar el chequeo de tercero',
                             'detail' => 'Si este problema persiste, contacte con un administrador'
                         ]
                     ]

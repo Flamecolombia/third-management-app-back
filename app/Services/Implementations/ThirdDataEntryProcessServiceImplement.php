@@ -105,10 +105,7 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                 $processId = $processData->id;
                 $processTnsThird = $processData->tnsThird;
                 $thirdChecks = ThirdCheck::from('third_checks as tc')
-                ->with([
-                    'forms:id,name',
-                    'supports:id,name,allowed_extensions as allowedExtensions,max_size as maxSize'
-                ])
+                ->with(['forms:id', 'supports:id'])
                 ->select(
                     'tc.id',
                     'tc.caption',
@@ -117,19 +114,17 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                 )
                 ->join('third_checks_third_registrations as tctr', 'tc.id', 'tctr.third_check')
                 ->where('tctr.third_registration', $processId)
-                ->get();
-
-                $thirdCheckSupports = $thirdChecks
-                ->flatMap(fn($item) => $item->supports->pluck('id'))
-                ->unique()
-                ->values()
-                ->toArray();
-
-                $thirdCheckForms = $thirdChecks
-                ->flatMap(fn($item) => $item->forms->pluck('id'))
-                ->unique()
-                ->values()
-                ->toArray();
+                ->get()
+                ->map(function ($record) {
+                    return [
+                        'id' => $record->id,
+                        'caption' => $record->caption,
+                        'document' => $record->document,
+                        'required' => $record->required,
+                        'forms' => $record->forms()->pluck('forms.id')->toArray(),
+                        'supports' => $record->supports()->pluck('supports.id')->toArray(),
+                    ];
+                });
 
                 $forms = Form::from('forms as f')
                 ->select(
@@ -138,7 +133,6 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                 )
                 ->join('forms_third_registrations as ftr', 'f.id', 'ftr.form')
                 ->where('ftr.third_registration', $processId)
-                ->whereNotIn('f.id', $thirdCheckForms)
                 ->orderBy('order', 'asc')
                 ->get();
 
@@ -206,7 +200,6 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                 )
                 ->join('supports_third_registrations as str', 's.id', 'str.support')
                 ->where('str.third_registration', $processId)
-                ->whereNotIn('s.id', $thirdCheckSupports)
                 ->get();
 
                 $supportData = [];

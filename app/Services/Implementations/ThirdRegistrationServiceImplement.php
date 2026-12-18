@@ -533,6 +533,7 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
                     $emailData =  [
                         'userName' => '',
                         'userCode' => $sql->code,
+                        'existsUser' => false,
                     ];
                     $this->sendCustomHtmlEmail(
                         recipient: $sql['email'],

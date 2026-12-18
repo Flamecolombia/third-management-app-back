@@ -105,12 +105,17 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 ->join('forms as f', 'ftr.form', 'f.id')
                 ->where('ftr.third_registration', $id)
                 ->when($scope, fn($query) => $query->whereIn('f.id', $scope['forms'] ?: [0]))
-                ->select('f.id', 'f.name')
+                ->select('f.id', 'f.name', 'f.structure')
                 ->get()
                 ->map(function ($form) use ($id) {
                     $value = FormThirdRegistrationValue::where('third_registration', $id)->where('form', $form->id)->first();
+                    $structure = $form->structure;
+                    if (is_string($structure)) {
+                        $structure = json_decode($structure, true);
+                    }
                     return $this->itemPayload('form', $form->id, $form->name, $id, [
                         'data' => $value ? json_decode($value->data, true) : (object) [],
+                        'structure' => $structure ?: [],
                     ]);
                 });
 

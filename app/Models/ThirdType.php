@@ -45,6 +45,32 @@ class ThirdType extends Model
         ]);
     }
 
+    public function forms()
+    {
+        return $this->belongsToMany(
+            Form::class,
+            'forms_third_types',
+            'third_type',
+            'form'
+        )->select([
+            'forms.id',
+            'forms.name',
+        ]);
+    }
+
+    public function supports()
+    {
+        return $this->belongsToMany(
+            Support::class,
+            'supports_third_types',
+            'third_type',
+            'support'
+        )->select([
+            'supports.id',
+            'supports.name',
+        ]);
+    }
+
     public function tnsThirdTypeColumns()
     {
         return $this->belongsToMany(

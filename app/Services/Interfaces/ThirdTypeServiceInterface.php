@@ -8,7 +8,9 @@
             int $displayAll,
             int $getSpecific,
             int $getThirdCheks,
-            int $getAuditors
+            int $getAuditors,
+            int $getForms,
+            int $getSupports
         );
         function create(array $zone);
         function update(array $zone, int $id);

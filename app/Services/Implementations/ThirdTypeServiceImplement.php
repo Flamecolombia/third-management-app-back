@@ -8,7 +8,6 @@ use App\Validator\ThirdTypeValidator;
 use App\Traits\Commons;
 use Illuminate\Support\Facades\DB;
 use App\Models\{
-AuditGroupThirdType,
     AuditorThirdType,
     FormThirdType,
     ThirdType,
@@ -35,7 +34,9 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
         int $displayAll,
         int $getSpecific,
         int $getThirdCheks,
-        int $getAuditors
+        int $getAuditors,
+        int $getForms,
+        int $getSupports
     ){
         try {
             $thirdTypes = explode(',', urldecode($thirdType));
@@ -68,6 +69,20 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                     $sql->each(function ($item) {
                         $item->thirdChecks = $item->thirdChecks()
                         ->pluck('third_checks.id')
+                        ->toArray();
+                    });
+                }
+                if($getForms === 1) {
+                    $sql->each(function ($item) {
+                        $item->forms = $item->forms()
+                        ->pluck('forms.id')
+                        ->toArray();
+                    });
+                }
+                if($getSupports === 1) {
+                    $sql->each(function ($item) {
+                        $item->supports = $item->supports()
+                        ->pluck('supports.id')
                         ->toArray();
                     });
                 }
@@ -127,6 +142,24 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                     'created_at' => NOW(),
                 ])->toArray();
                 ThirdCheckThirdType::insert($thirdChecks);
+            }
+            $forms = $thirdType['forms'] ?? [];
+            if(count($forms) > 0) {
+                $formsInsert = collect(array_unique($forms))->map(fn($value) => [
+                    'third_type' => $thirdTypeId,
+                    'form' => $value,
+                    'created_at' => NOW(),
+                ])->toArray();
+                FormThirdType::insert($formsInsert);
+            }
+            $supports = $thirdType['supports'] ?? [];
+            if(count($supports) > 0) {
+                $supportsInsert = collect(array_unique($supports))->map(fn($value) => [
+                    'third_type' => $thirdTypeId,
+                    'support' => $value,
+                    'created_at' => NOW(),
+                ])->toArray();
+                SupportThirdType::insert($supportsInsert);
             }
             $tnsThirdTypeColumns = collect(array_unique($thirdType['tnsThirdTypeColumns']))->map(fn($value) => [
                 'third_type' => $thirdTypeId,
@@ -188,6 +221,26 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                     ])->toArray();
                     ThirdCheckThirdType::insert($thirdChecks);
                 }
+                FormThirdType::where('third_type', $id)->delete();
+                $forms = $thirdType['forms'] ?? [];
+                if(count($forms) > 0) {
+                    $formsInsert = collect(array_unique($forms))->map(fn($value) => [
+                        'third_type' => $id,
+                        'form' => $value,
+                        'created_at' => NOW(),
+                    ])->toArray();
+                    FormThirdType::insert($formsInsert);
+                }
+                SupportThirdType::where('third_type', $id)->delete();
+                $supports = $thirdType['supports'] ?? [];
+                if(count($supports) > 0) {
+                    $supportsInsert = collect(array_unique($supports))->map(fn($value) => [
+                        'third_type' => $id,
+                        'support' => $value,
+                        'created_at' => NOW(),
+                    ])->toArray();
+                    SupportThirdType::insert($supportsInsert);
+                }
                 ThirdTypeTnsThirdTypeColumn::where('third_type', $id)->delete();
                 $tnsThirdTypeColumns = collect(array_unique($thirdType['tnsThirdTypeColumns']))->map(fn($value) => [
                     'third_type' => $id,
@@ -235,6 +288,8 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                 ThirdTypeTnsThirdTypeColumn::where('third_type', $id)->delete();
                 AuditorThirdType::where('third_type', $id)->delete();
                 ThirdCheckThirdType::where('third_type', $id)->delete();
+                FormThirdType::where('third_type', $id)->delete();
+                SupportThirdType::where('third_type', $id)->delete();
                 $sql->delete();
                 DB::commit();
                 return response()->json([
@@ -294,6 +349,12 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                     ->toArray();
                 $sql->thirdChecks = $sql->thirdChecks()
                     ->pluck('third_checks.id')
+                    ->toArray();
+                $sql->forms = $sql->forms()
+                    ->pluck('forms.id')
+                    ->toArray();
+                $sql->supports = $sql->supports()
+                    ->pluck('supports.id')
                     ->toArray();
                 $sql->tnsThirdTypeColumns = $sql->tnsThirdTypeColumns()
                     ->pluck('tns_third_type_columns.id')

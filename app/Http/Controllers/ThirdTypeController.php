@@ -20,14 +20,18 @@ class ThirdTypeController extends Controller
         int $displayAll,
         int $getSpecific,
         int $getThirdCheks,
-        int $getAuditors
+        int $getAuditors,
+        int $getForms,
+        int $getSupports
     ) {
         return $this->service->list(
             $thirdType,
             $displayAll,
             $getSpecific,
             $getThirdCheks,
-            $getAuditors
+            $getAuditors,
+            $getForms,
+            $getSupports
         );
     }
 

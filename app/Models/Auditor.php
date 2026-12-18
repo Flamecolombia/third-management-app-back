@@ -47,4 +47,17 @@ class Auditor extends Model
             'supports.name',
         ]);
     }
+
+    public function thirdChecks()
+    {
+        return $this->belongsToMany(
+            ThirdCheck::class,
+            'third_checks_auditors',
+            'auditor',
+            'third_check'
+        )->select([
+            'third_checks.id',
+            'third_checks.name',
+        ]);
+    }
 }

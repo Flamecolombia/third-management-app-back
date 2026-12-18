@@ -17,6 +17,7 @@ class RoleSeeder extends Seeder
     {
         $rootRole = Role::create(['name' => 'Root', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
         $thirdRole = Role::create(['name' => 'Tercero', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
+        $auditorRole = Role::create(['name' => 'Auditor', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
         $rootUser = User::where('document_number', 'root')->first();
         $rootUser->assignRole($rootRole);
         //permission groups
@@ -500,6 +501,27 @@ class RoleSeeder extends Seeder
             'caption' => 'Listar auditoria de datos',
             'permissions_group' => $permissionsGroupsThirdDataAudit,
             'guard_name' => 'api'
-        ])->syncRoles([$rootRole]);
+        ])->syncRoles([$rootRole, $auditorRole]);
+
+        Permission::create([
+            'name' => 'thirdDataAudit.get',
+            'caption' => 'Consultar auditoria de datos',
+            'permissions_group' => $permissionsGroupsThirdDataAudit,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole, $auditorRole]);
+
+        Permission::create([
+            'name' => 'thirdDataAudit.review',
+            'caption' => 'Revisar auditoria de datos',
+            'permissions_group' => $permissionsGroupsThirdDataAudit,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole, $auditorRole]);
+
+        Permission::create([
+            'name' => 'thirdDataAudit.download',
+            'caption' => 'Descargar soportes de auditoria',
+            'permissions_group' => $permissionsGroupsThirdDataAudit,
+            'guard_name' => 'api'
+        ])->syncRoles([$rootRole, $auditorRole]);
     }
 }

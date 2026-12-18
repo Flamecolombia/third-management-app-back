@@ -7,13 +7,13 @@ use App\Validator\AuditorValidator;
 use App\Traits\Commons;
 use Illuminate\Support\Facades\DB;
 use App\Models\{
-    AuditGroupUser,
     Auditor,
-    SupportAuditGroup,
-    FormAuditGroup,
     FormAuditor,
-    SupportAuditor
+    SupportAuditor,
+    ThirdCheckAuditor,
+    User
 };
+use Spatie\Permission\Models\Role as SPRole;
 
 class AuditorServiceImplement implements AuditorServiceInterface {
 
@@ -70,7 +70,7 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                     'message' => [
                         [
                             'text' => 'No hay auditores para mostrar',
-                            'detail' => 'Aún no se ha registrado ningun grupo de auditoría',
+                            'detail' => 'Aún no se ha registrado ningun auditor',
                         ]
                     ]
                 ], Response::HTTP_NOT_FOUND);
@@ -104,22 +104,8 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                 'active' => $auditor['active']
             ]);  
             $auditorId = $query->id;
-            if(count($auditor['supports']) > 0) {
-                $supports = collect(array_unique($auditor['supports']))->map(fn($value) => [
-                    'auditor' => $auditorId,
-                    'support' => $value,
-                    'created_at' => NOW(),
-                ])->toArray();
-                SupportAuditor::insert($supports);
-            }
-            if(count($auditor['forms']) > 0) {
-                $supports = collect(array_unique($auditor['forms']))->map(fn($value) => [
-                    'auditor' => $auditorId,
-                    'form' => $value,
-                    'created_at' => NOW(),
-                ])->toArray();
-                FormAuditor::insert($supports);
-            }
+            $this->syncAuditorScope($auditorId, $auditor);
+            $this->assignAuditorRole((int) $auditor['user']);
             DB::commit();
             return response()->json([
                 'message' => [
@@ -157,29 +143,13 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                 $sql->observation = $auditor['observation'] ?? '';
                 $sql->active = $auditor['active'];
                 $sql->save();
-                SupportAuditor::where('auditor', $id)->delete();
-                if(count($auditor['supports']) > 0) {
-                    $supports = collect(array_unique($auditor['supports']))->map(fn($value) => [
-                        'auditor' => $id,
-                        'support' => $value,
-                        'created_at' => NOW(),
-                    ])->toArray();
-                    SupportAuditor::insert($supports);
-                }
-                FormAuditor::where('auditor', $id)->delete();
-                if(count($auditor['forms']) > 0) {
-                    $supports = collect(array_unique($auditor['forms']))->map(fn($value) => [
-                        'auditor' => $id,
-                        'form' => $value,
-                        'created_at' => NOW(),
-                    ])->toArray();
-                    FormAuditor::insert($supports);
-                }
+                $this->syncAuditorScope($id, $auditor);
+                $this->assignAuditorRole((int) $auditor['user']);
                 DB::commit();
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Grupo de auditoría actualizado con éxito',
+                            'text' => 'Auditor actualizado con éxito',
                             'detail' => null
                         ]
                     ]
@@ -188,8 +158,8 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'Advertencia al actualizar el grupo de auditoría',
-                            'detail' => 'El grupo de auditoría no existe'
+                            'text' => 'Advertencia al actualizar el auditor',
+                            'detail' => 'El auditor no existe'
                         ]
                     ]
                 ], Response::HTTP_NOT_FOUND);
@@ -199,7 +169,7 @@ class AuditorServiceImplement implements AuditorServiceInterface {
             return response()->json([
                 'message' => [
                     [
-                        'text' => 'Advertencia al actualizar el grupo de auditoría',
+                        'text' => 'Advertencia al actualizar el auditor',
                         'detail' => 'Si este problema persiste, contacte con un administrador'
                     ]
                 ]
@@ -214,6 +184,7 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                 DB::beginTransaction();
                 SupportAuditor::where('auditor', $id)->delete();
                 FormAuditor::where('auditor', $id)->delete();
+                ThirdCheckAuditor::where('auditor', $id)->delete();
                 $sql->delete();
                 DB::commit();
                 return response()->json([
@@ -275,6 +246,9 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                 $sql->supports = $sql->supports()
                     ->pluck('supports.id')
                     ->toArray();
+                $sql->thirdChecks = $sql->thirdChecks()
+                    ->pluck('third_checks.id')
+                    ->toArray();
                 return response()->json([
                     'data' => $sql
                 ], Response::HTTP_OK);
@@ -282,7 +256,7 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                 return response()->json([
                     'message' => [
                         [
-                            'text' => 'El grupo de auditoría no existe',
+                            'text' => 'El auditor no existe',
                             'detail' => 'por favor recargue la página'
                         ]
                     ]
@@ -292,11 +266,51 @@ class AuditorServiceImplement implements AuditorServiceInterface {
             return response()->json([
                 'message' => [
                     [
-                        'text' => 'Se ha presentado un error al buscar el grupo de auditoría',
+                        'text' => 'Se ha presentado un error al buscar el auditor',
                         'detail' => 'Si este problema persiste, contacte con un administrador'
                     ]
                 ]
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private function syncAuditorScope(int $auditorId, array $auditor): void
+    {
+        SupportAuditor::where('auditor', $auditorId)->delete();
+        $supports = $auditor['supports'] ?? [];
+        if (count($supports) > 0) {
+            SupportAuditor::insert(collect(array_unique($supports))->map(fn($value) => [
+                'auditor' => $auditorId,
+                'support' => $value,
+                'created_at' => NOW(),
+            ])->toArray());
+        }
+        FormAuditor::where('auditor', $auditorId)->delete();
+        $forms = $auditor['forms'] ?? [];
+        if (count($forms) > 0) {
+            FormAuditor::insert(collect(array_unique($forms))->map(fn($value) => [
+                'auditor' => $auditorId,
+                'form' => $value,
+                'created_at' => NOW(),
+            ])->toArray());
+        }
+        ThirdCheckAuditor::where('auditor', $auditorId)->delete();
+        $thirdChecks = $auditor['thirdChecks'] ?? [];
+        if (count($thirdChecks) > 0) {
+            ThirdCheckAuditor::insert(collect(array_unique($thirdChecks))->map(fn($value) => [
+                'auditor' => $auditorId,
+                'third_check' => $value,
+                'created_at' => NOW(),
+            ])->toArray());
+        }
+    }
+
+    private function assignAuditorRole(int $userId): void
+    {
+        $role = SPRole::where('name', 'Auditor')->where('guard_name', 'api')->first();
+        $user = User::find($userId);
+        if ($role && $user && !$user->hasRole($role)) {
+            $user->assignRole($role);
         }
     }
 }

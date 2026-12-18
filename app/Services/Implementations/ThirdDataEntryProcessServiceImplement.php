@@ -12,6 +12,7 @@ use App\Models\{
     ThirdCheck,
     ThirdChecksThirdRegistrationCheked,
     ThirdChecksThirdRegistrationsAudit,
+    ThirdDataAuditReview,
     ThirdRegistration,
     User
 };
@@ -233,6 +234,7 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                     'supportValues' => $supportData ?? [],
                     'nit' => $nit,
                     'status' => $status,
+                    'auditObservations' => $this->latestObservations($processId),
                 ];
                 return response()->json([
                     'data' => $data
@@ -268,6 +270,17 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                 $nit = $sql->nit;
                 $code = $sql->code;
                 $userId = Auth::guard('api')->id();
+                $coverageError = $this->missingAuditCoverage($id);
+                if ($coverageError) {
+                    return response()->json([
+                        'message' => [
+                            [
+                                'text' => 'No se puede enviar a auditoría',
+                                'detail' => $coverageError
+                            ]
+                        ]
+                    ], Response::HTTP_BAD_REQUEST);
+                }
                 DB::beginTransaction();
                 $sql->status = 'PA';
                 $sql->save();
@@ -322,19 +335,42 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                     ->join('auditors as a', 'u.id', 'a.user')
                     ->join('supports_auditors as sa', 'a.id', 'sa.auditor')
                     ->join('supports_third_registrations as str', 'sa.support', 'str.support')
-                    ->where('str.third_registration', $id);
+                    ->where('str.third_registration', $id)
+                    ->where('a.active', 1)
+                    ->where('u.active', 1)
+                    ->whereNotNull('u.email')
+                    ->where('u.email', '!=', '');
 
                 $auditorForms = User::from('users as u')
                     ->select('u.email')
                     ->join('auditors as a', 'u.id', 'a.user')
                     ->join('forms_auditors as fa', 'a.id', 'fa.auditor')
                     ->join('forms_third_registrations as ftr', 'fa.form', 'ftr.form')
-                    ->where('ftr.third_registration', $id);
+                    ->where('ftr.third_registration', $id)
+                    ->where('a.active', 1)
+                    ->where('u.active', 1)
+                    ->whereNotNull('u.email')
+                    ->where('u.email', '!=', '');
+
+                $auditorChecks = User::from('users as u')
+                    ->select('u.email')
+                    ->join('auditors as a', 'u.id', 'a.user')
+                    ->join('third_checks_auditors as tca', 'a.id', 'tca.auditor')
+                    ->join('third_checks_third_registrations as tctr', 'tca.third_check', 'tctr.third_check')
+                    ->where('tctr.third_registration', $id)
+                    ->where('a.active', 1)
+                    ->where('u.active', 1)
+                    ->whereNotNull('u.email')
+                    ->where('u.email', '!=', '');
 
                 $auditorEmails = $auditorSupports
                     ->union($auditorForms)
+                    ->union($auditorChecks)
                     ->get()
                     ->pluck('email')
+                    ->filter()
+                    ->unique()
+                    ->values()
                     ->toArray();
 
                 $recipients = array_map(function ($email) use ($code) {
@@ -383,6 +419,94 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                 ]
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private function latestObservations(int $registrationId): array {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('third_data_audit_reviews')) {
+            return [];
+        }
+        $reviews = ThirdDataAuditReview::from('third_data_audit_reviews as r')
+            ->join('users as u', 'r.user', 'u.id')
+            ->where('r.third_registration', $registrationId)
+            ->orderByDesc('r.id')
+            ->select('r.item_type', 'r.item_id', 'r.decision', 'r.observation', 'u.name as user')
+            ->get();
+        $latest = [];
+        foreach ($reviews as $review) {
+            $key = $review->item_type.'-'.$review->item_id;
+            if (!isset($latest[$key]) && $review->decision === 'O') {
+                $latest[$key] = [
+                    'itemType' => $review->item_type,
+                    'itemId' => $review->item_id,
+                    'observation' => $review->observation,
+                    'user' => $review->user,
+                ];
+            } elseif (!isset($latest[$key])) {
+                $latest[$key] = null;
+            }
+        }
+        return array_values(array_filter($latest));
+    }
+
+    private function missingAuditCoverage(int $registrationId): ?string {
+        $missing = [];
+        $forms = DB::table('forms_third_registrations as ftr')
+            ->join('forms as f', 'ftr.form', 'f.id')
+            ->where('ftr.third_registration', $registrationId)
+            ->select('f.id', 'f.name')
+            ->get();
+        foreach ($forms as $form) {
+            $covered = DB::table('forms_auditors as fa')
+                ->join('auditors as a', 'fa.auditor', 'a.id')
+                ->join('users as u', 'a.user', 'u.id')
+                ->where('fa.form', $form->id)
+                ->where('a.active', 1)
+                ->where('u.active', 1)
+                ->exists();
+            if (!$covered) {
+                $missing[] = 'formulario '.$form->name;
+            }
+        }
+        $supports = DB::table('supports_third_registrations as str')
+            ->join('supports as s', 'str.support', 's.id')
+            ->where('str.third_registration', $registrationId)
+            ->select('s.id', 's.name')
+            ->get();
+        foreach ($supports as $support) {
+            $covered = DB::table('supports_auditors as sa')
+                ->join('auditors as a', 'sa.auditor', 'a.id')
+                ->join('users as u', 'a.user', 'u.id')
+                ->where('sa.support', $support->id)
+                ->where('a.active', 1)
+                ->where('u.active', 1)
+                ->exists();
+            if (!$covered) {
+                $missing[] = 'soporte '.$support->name;
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('third_checks_auditors')) {
+            $checks = DB::table('third_checks_third_registrations as tctr')
+                ->join('third_checks as tc', 'tctr.third_check', 'tc.id')
+                ->where('tctr.third_registration', $registrationId)
+                ->select('tc.id', 'tc.name')
+                ->get();
+            foreach ($checks as $check) {
+                $covered = DB::table('third_checks_auditors as tca')
+                    ->join('auditors as a', 'tca.auditor', 'a.id')
+                    ->join('users as u', 'a.user', 'u.id')
+                    ->where('tca.third_check', $check->id)
+                    ->where('a.active', 1)
+                    ->where('u.active', 1)
+                    ->exists();
+                if (!$covered) {
+                    $missing[] = 'chequeo '.$check->name;
+                }
+            }
+        }
+        if (count($missing) === 0) {
+            return null;
+        }
+        return 'No hay un auditor activo que pueda revisar: '.implode(', ', $missing);
     }
 
     function downloadFile(string $url){

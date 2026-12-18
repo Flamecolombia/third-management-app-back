@@ -521,7 +521,7 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                     ]
                 ], Response::HTTP_NOT_FOUND);
             }
-            return Storage::disk(config('envvars.external_files_disk_name'))->download($url);
+            return Storage::disk(config('envvars.external_files_disk_name'))->response($url);
         } catch (\Throwable $e) {
             return response()->json([
                 'message' => [

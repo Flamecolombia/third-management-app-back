@@ -244,6 +244,11 @@ class BrevoServiceImplement implements BrevoServiceInterface
             ])
             ->acceptJson()
             ->timeout(30)
+            ->withOptions([
+                // Forzar IPv4: Brevo tiene autorizada la IPv4 del servidor,
+                // pero la petición podía salir por IPv6 y ser rechazada (401).
+                'force_ip_resolve' => 'v4',
+            ])
             ->post(self::ENDPOINT, $payload);
     }
 

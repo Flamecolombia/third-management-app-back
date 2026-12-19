@@ -2,6 +2,7 @@
 namespace App\Services\Implementations;
 
 use App\Services\Interfaces\ThirdDataAuditServiceInterface;
+use App\Traits\SendEmail;
 use Symfony\Component\HttpFoundation\Response;
 use App\Models\{
     Auditor,
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
+    use SendEmail;
 
     function list(int $getAllStatus) {
         try {
@@ -205,6 +207,8 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 return $this->error('Este ítem ya fue aprobado', 'No es necesario revisarlo de nuevo', Response::HTTP_BAD_REQUEST);
             }
 
+            $previousStatus = $registration->status;
+
             DB::beginTransaction();
             ThirdDataAuditReview::create([
                 'third_registration' => $registrationId,
@@ -217,6 +221,10 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
             $registration->status = $this->resolveRegistrationStatus($registrationId);
             $registration->save();
             DB::commit();
+
+            if ($registration->status !== $previousStatus && in_array($registration->status, ['O', 'A'])) {
+                $this->notifyStatusChange($registration, $registration->status, $observation !== '' ? $observation : null);
+            }
 
             return response()->json([
                 'message' => [[
@@ -408,6 +416,39 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
             return 'A';
         }
         return 'PA';
+    }
+
+    private function notifyStatusChange(ThirdRegistration $registration, string $status, ?string $observation = null): void {
+        $creatorEmail = $registration->user
+            ? User::where('id', $registration->user)->value('email')
+            : null;
+        $recipients = array_values(array_unique(array_filter([
+            $registration->email,
+            $creatorEmail,
+        ], fn($email) => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL))));
+
+        if (count($recipients) === 0) {
+            return;
+        }
+
+        $thirdName = DB::table('thirds')->where('id', $registration->third)->value('name') ?: '';
+        $subject = $status === 'A'
+            ? 'Proceso de registro de tercero aprobado'
+            : 'Proceso de registro de tercero observado';
+
+        foreach ($recipients as $recipient) {
+            $this->sendCustomHtmlEmail(
+                recipient: $recipient,
+                subject: $subject,
+                data: [
+                    'status' => $status,
+                    'nit' => $registration->nit,
+                    'thirdName' => $thirdName,
+                    'observation' => $observation,
+                ],
+                bladeView: 'emails.thirdRegistrationStatus',
+            );
+        }
     }
 
     private function error(string $text, string $detail, int $status) {

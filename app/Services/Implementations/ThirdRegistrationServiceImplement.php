@@ -476,6 +476,27 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
                 } else {
                     $sql->status = 'C';
                     $sql->save();
+                    $creatorEmail = $sql->user
+                        ? User::where('id', $sql->user)->value('email')
+                        : null;
+                    $recipients = array_values(array_unique(array_filter([
+                        $sql->email,
+                        $creatorEmail,
+                    ], fn($email) => is_string($email) && filter_var($email, FILTER_VALIDATE_EMAIL))));
+                    $thirdName = Third::where('id', $sql->third)->value('name') ?: '';
+                    foreach ($recipients as $recipient) {
+                        $this->sendCustomHtmlEmail(
+                            recipient: $recipient,
+                            subject: 'Proceso de registro de tercero cancelado',
+                            data: [
+                                'status' => 'C',
+                                'nit' => $sql->nit,
+                                'thirdName' => $thirdName,
+                                'observation' => null,
+                            ],
+                            bladeView: 'emails.thirdRegistrationStatus',
+                        );
+                    }
                     return response()->json([
                         'message' => [
                             [

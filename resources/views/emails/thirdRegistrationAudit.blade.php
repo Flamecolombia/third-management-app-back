@@ -3,112 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Control de Inventario</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f6f9;
-            color: #334155;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        .container {
-            max-width: 560px;
-            width: 90%;
-            background-color: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            padding: 40px 32px;
-            text-align: center;
-            border-top: 5px solid #2563eb;
-        }
-
-        .logo-wrapper {
-            margin-bottom: 24px;
-        }
-
-        .logo {
-            max-width: 140px;
-            max-height: 70px;
-            width: auto;
-            height: auto;
-            object-fit: contain;
-        }
-
-        h1 {
-            color: #1e293b;
-            font-size: 24px;
-            margin-top: 0;
-            margin-bottom: 16px;
-            font-weight: 700;
-        }
-
-        p {
-            font-size: 16px;
-            line-height: 1.6;
-            color: #475569;
-            margin-bottom: 24px;
-        }
-
-        .link-redirect {
-            color: #2563eb;
-            font-weight: 600;
-            text-decoration: underline;
-            transition: color 0.2s ease;
-        }
-
-        .link-redirect:hover {
-            color: #1d4ed8;
-        }
-
-        .notice-box {
-            background-color: #eff6ff;
-            border-left: 4px solid #2563eb;
-            border-radius: 8px;
-            padding: 16px 20px;
-            margin-top: 28px;
-            text-align: left;
-        }
-
-        .notice-text {
-            margin: 0;
-            font-size: 15px;
-            color: #1e3a8a;
-            font-weight: 500;
-        }
-    </style>
+    <title>Solicitud de Auditoría - FLAME</title>
 </head>
-<body>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #334155;">
+    @php
+        $auditUrl = rtrim((string) config('envvars.third_management_url'), '/') . '/thirdDataAudit';
+    @endphp
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f1f5f9; padding: 32px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);">
+                    <tr>
+                        <td style="background-color: #1f3a5f; height: 6px; font-size: 0; line-height: 0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td align="center" style="padding: 32px 32px 16px 32px;">
+                            <img src="{{ asset('images/email-logo.png') }}" alt="FLAME Colombia S.A.S." style="max-width: 150px; max-height: 70px; width: auto; height: auto; display: block;">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 36px 32px 36px;">
+                            <h1 style="margin: 0 0 16px 0; font-size: 22px; line-height: 1.3; font-weight: 700; color: #0f172a; text-align: center;">
+                                Nueva solicitud de auditoría
+                            </h1>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #475569; text-align: center;">
+                                Un tercero ha enviado su información para revisión en el <strong>Sistema de Gestión de Terceros FLAME</strong>.
+                            </p>
 
-    <div class="container">
-        <div class="logo-wrapper">
-            <img
-                src="{{ asset('images/email-logo.png') }}"
-                alt="Logo"
-                class="logo"
-            >
-        </div>
-        <h1> Sistema de control de datos de tercero FLAME </h1>
-        <p>
-            Se ha solicitado una auditoría de información con referencia <strong>{{ $thirdRegistrationCode }}</strong>, por favor, acceda al sistema para realizar el proceso en
-            <a href="{{ config('envvars.third_management_url').'/thirdDataAudit' }}"
-                class="link-redirect"
-            >
-                este enlace
-            </a>
-        </p>
+                            @if (!empty($thirdRegistrationCode))
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px 0;">
+                                    <tr>
+                                        <td align="center" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 20px;">
+                                            <span style="display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 4px;">
+                                                Referencia del proceso
+                                            </span>
+                                            <span style="font-size: 18px; font-weight: 700; color: #0f172a;">
+                                                {{ $thirdRegistrationCode }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            @endif
 
-        <div class="notice-box">
-            <p class="notice-text" style="margin-bottom: 10px;">
-                <strong>Importante:</strong> Si este mensaje no corresponde, por favor haga caso omiso.
-            </p>
-        </div>
-    </div>
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px 0;">
+                                <tr>
+                                    <td align="center">
+                                        <a href="{{ $auditUrl }}" target="_blank" style="display: inline-block; background-color: #1f3a5f; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 600; padding: 14px 28px; border-radius: 8px;">
+                                            Ir a auditoría de datos
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
 
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #eff6ff; border-left: 4px solid #2563eb; border-radius: 6px; margin: 0 0 24px 0;">
+                                <tr>
+                                    <td style="padding: 14px 18px;">
+                                        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #1e3a8a;">
+                                            <strong>Nota:</strong> Si este mensaje no corresponde a sus asignaciones, por favor haga caso omiso.
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #64748b; text-align: center; word-break: break-all;">
+                                Si el botón no funciona, copie y pegue este enlace en su navegador:<br>
+                                <a href="{{ $auditUrl }}" target="_blank" style="color: #2563eb; text-decoration: underline;">{{ $auditUrl }}</a>
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background-color: #f8fafc; padding: 18px 36px; border-top: 1px solid #e2e8f0; text-align: center;">
+                            <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #94a3b8;">
+                                Este es un mensaje automático del Sistema de Gestión de Terceros FLAME. Por favor no responda a este correo.
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

@@ -92,6 +92,7 @@
                                 ->join('menu_groups as mg', 'pg.menu_group', 'mg.id')
                                 ->where('u.id', $user->id)
                                 ->orderBy('mg.position', 'ASC')
+                                ->orderBy('pg.position', 'ASC')
                                 ->get();
 
                                 $roles = $user->getRoleNames();

@@ -81,6 +81,7 @@
                     $status = $this->spRole::create([
                         'name' => $role['name'],
                         'active' => $role['active'],
+                        'home_url' => $role['homeUrl'] ?? null,
                         'guard_name' => 'api',
                     ]);
                     $status->syncPermissions($role['permissions']);
@@ -123,6 +124,7 @@
                             $status = $this->spRole::find($id);                            
                             $status->name = $role['name'];
                             $status->active = $role['active'];
+                            $status->home_url = $role['homeUrl'] ?? null;
                             $status->save();
                             $status->syncPermissions($role['permissions']);
                         });
@@ -235,6 +237,7 @@
                     'name',
                     'system',
                     'active',
+                    'home_url as homeUrl',
                     DB::Raw('NULL as permissions')
                 )
                 ->where('id', $id)   

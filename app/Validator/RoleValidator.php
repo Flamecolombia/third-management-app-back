@@ -16,6 +16,7 @@
             return[
                 "name" => "required|min:5|max:30|unique:roles,name,".$this->data['id'],
                 'active' => 'required|boolean',
+                'homeUrl' => 'nullable|string|max:150',
                 'permissions.*' => 'nullable|exists:permissions,id',
             ];
         }

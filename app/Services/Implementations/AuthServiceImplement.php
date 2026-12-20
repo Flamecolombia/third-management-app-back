@@ -143,12 +143,26 @@
                                     'document' => $user->document_number,
                                     'user' => $user->id
                                 );
+                                $homeUrl = DB::table('roles as r')
+                                    ->join('model_has_roles as mhr', 'r.id', 'mhr.role_id')
+                                    ->where('mhr.model_id', $user->id)
+                                    ->where('mhr.model_type', 'App\\Models\\User')
+                                    ->whereNotNull('r.home_url')
+                                    ->where('r.home_url', '!=', '')
+                                    ->value('r.home_url');
+                                if (!$homeUrl) {
+                                    $firstMenu = $menu->first();
+                                    $firstOption = $firstMenu && count($firstMenu['options']) > 0 ? $firstMenu['options'][0] : null;
+                                    $homeUrl = $firstOption ? $firstOption['route'] : '/';
+                                }
+
                                 return response()->json([
                                     'token' => $token,
                                     'user' => $userData,
                                     'permissions' => $dataPermissions,
                                     'menu' => $menu,
-                                    'roles' => $roles
+                                    'roles' => $roles,
+                                    'homeUrl' => $homeUrl
                                 ], Response::HTTP_OK);
                             } else {
                                 return response()->json([

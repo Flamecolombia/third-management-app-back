@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Log;
             try {
                 $users = explode(',', urldecode($user));
                 $sql = $this->user->from('users as u')
+                ->with('roles:id,name')
                 ->select(
                     'u.id',
                     'u.document_number as documentNumber',
@@ -57,6 +58,7 @@ use Illuminate\Support\Facades\Log;
                             'phone' => $item->phone,
                             'email' => $item->email,
                             'active' => $item->active,
+                            'roles' => $item->roles->pluck('name')->values()->toArray(),
                         ];
                     });
                     return response()->json([

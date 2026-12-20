@@ -391,7 +391,7 @@ return new class extends Migration
     {
         $personTitles = [
             'Principal o suplente', 'Nombres', 'Apellidos', 'Tipo y nro. de id.',
-            'Fecha de expedición', 'Teléfono', 'Dirección', 'Ciudad', 'Correo electrónico',
+            'Fecha de expedición', 'Dirección', 'Ciudad', 'Correo electrónico',
         ];
 
         return [
@@ -428,16 +428,19 @@ return new class extends Migration
                 $this->field('cc_sistema', 'textArea', '¿Qué tipo de sistema de prevención tiene implementado?', ['colSpan' => 12]),
             ]),
             $this->section('cc_representante', 'Representante legal (principal y suplente)', [
-                $this->table('cc_tabla_representante', 'Representantes legales', $personTitles, 2),
+                $this->table('cc_tabla_representante', 'Representantes legales', $personTitles, 2, ['Principal', 'Suplente']),
             ]),
             $this->section('cc_oficial', 'Oficial o empleado de cumplimiento (solo personas jurídicas obligadas a SAGRILAFT)', [
-                $this->table('cc_tabla_oficial', 'Oficial de cumplimiento', $personTitles, 2),
+                $this->table('cc_tabla_oficial', 'Oficial de cumplimiento', $personTitles, 2, ['Principal', 'Suplente']),
             ]),
             $this->section('cc_junta', 'Junta directiva o consejo de administración (principales y suplentes)', [
-                $this->table('cc_tabla_junta', 'Miembros de junta directiva', $personTitles, 10),
+                $this->table('cc_tabla_junta', 'Miembros de junta directiva', $personTitles, 10, [
+                    'Principal 1', 'Principal 2', 'Principal 3', 'Principal 4', 'Principal 5',
+                    'Suplente 1', 'Suplente 2', 'Suplente 3', 'Suplente 4', 'Suplente 5',
+                ]),
             ]),
             $this->section('cc_revisor', 'Revisor fiscal o auditor externo', [
-                $this->table('cc_tabla_revisor', 'Revisor fiscal', $personTitles, 2),
+                $this->table('cc_tabla_revisor', 'Revisor fiscal', $personTitles, 2, ['Principal', 'Suplente']),
                 $this->field('cc_revisor_razon', 'text', 'Si el revisor es una firma: razón social', ['colSpan' => 12]),
                 $this->field('cc_revisor_id', 'text', 'Si el revisor es una firma: tipo y número de identificación', ['colSpan' => 12]),
             ]),
@@ -678,13 +681,47 @@ return new class extends Migration
         ], $labels);
     }
 
-    /** Tabla de filas fijas: cada celda es un campo de texto con id único. */
-    private function table(string $id, string $label, array $titles, int $rows): array
+    /**
+     * Tabla de filas fijas. La primera fila es el encabezado con los nombres de columna
+     * (celdas tipo "label", no se guardan); las siguientes son filas de captura (celdas de texto).
+     * Si se pasa $rowLabels, la primera columna de cada fila se muestra como etiqueta fija (solo lectura).
+     */
+    private function table(string $id, string $label, array $titles, int $rows, array $rowLabels = []): array
     {
-        $structure = [];
+        $headerColumns = [];
+        foreach ($titles as $index => $title) {
+            $headerColumns[] = [
+                'id' => "{$id}_head_c".($index + 1),
+                'type' => 'label',
+                'value' => null,
+                'properties' => [
+                    'label' => $title,
+                    'model' => false,
+                    'disabled' => true,
+                    'colSpan' => 12,
+                ],
+            ];
+        }
+
+        $structure = [['id' => "{$id}_head", 'columns' => $headerColumns]];
         for ($row = 1; $row <= $rows; $row++) {
             $columns = [];
             foreach ($titles as $index => $title) {
+                if ($index === 0 && isset($rowLabels[$row - 1])) {
+                    $columns[] = [
+                        'id' => "{$id}_r{$row}_c1",
+                        'type' => 'label',
+                        'value' => null,
+                        'properties' => [
+                            'label' => $rowLabels[$row - 1],
+                            'model' => false,
+                            'disabled' => true,
+                            'colSpan' => 12,
+                        ],
+                    ];
+                    continue;
+                }
+
                 $columns[] = [
                     'id' => "{$id}_r{$row}_c".($index + 1),
                     'type' => 'text',
@@ -709,7 +746,7 @@ return new class extends Migration
             'properties' => [
                 'label' => $label,
                 'colSpan' => 12,
-                'titles' => $titles,
+                'titles' => [],
                 'structure' => $structure,
             ],
         ];

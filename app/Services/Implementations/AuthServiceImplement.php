@@ -1,7 +1,7 @@
 <?php
     namespace App\Services\Implementations;
     use App\Services\Interfaces\AuthServiceInterface;
-    use Illuminate\Support\Facades\{Hash, Auth, Http, Log};
+    use Illuminate\Support\Facades\{Hash, Auth, Http, Log, DB};
     use Symfony\Component\HttpFoundation\Response;
     use App\Models\{
         OauthClient,

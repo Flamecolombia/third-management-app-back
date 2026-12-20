@@ -15,9 +15,9 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        $rootRole = Role::create(['name' => 'Root', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
-        $thirdRole = Role::create(['name' => 'Tercero', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
-        $auditorRole = Role::create(['name' => 'Auditor', 'system' => 1, 'active' => 1, 'guard_name' => 'api']);
+        $rootRole = Role::create(['name' => 'Root', 'system' => 1, 'active' => 1, 'guard_name' => 'api', 'home_url' => '/thirdRegistration']);
+        $thirdRole = Role::create(['name' => 'Tercero', 'system' => 1, 'active' => 1, 'guard_name' => 'api', 'home_url' => '/thirdDataEntryProcess']);
+        $auditorRole = Role::create(['name' => 'Auditor', 'system' => 1, 'active' => 1, 'guard_name' => 'api', 'home_url' => '/thirdDataAudit']);
         $rootUser = User::where('document_number', 'root')->first();
         $rootUser->assignRole($rootRole);
         //permission groups

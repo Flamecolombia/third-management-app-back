@@ -131,5 +131,34 @@ class PermissionsGroupSeeder extends Seeder
             'menu_group' => $menuGroupAdministration,
             'menu' => 1,
         ]);
+
+        /*
+            |--------------------------------------------------------------------------
+            | Orden del menú (mismo orden que el flujo de uso)
+            |--------------------------------------------------------------------------
+        */
+        $positions = [
+            // Configuración (en orden de parametrización)
+            'support' => 1,
+            'form' => 2,
+            'thirdCheck' => 3,
+            'dynamicList' => 4,
+            'thirdType' => 5,
+            'role' => 6,
+            'user' => 7,
+            'auditor' => 8,
+
+            // Administración (en orden operativo)
+            'thirdRegistration' => 1,
+            'thirdDataAudit' => 2,
+            'third' => 3,
+
+            // Tercero
+            'thirdDataEntryProcess' => 1,
+        ];
+
+        foreach ($positions as $name => $position) {
+            PermissionsGroup::where('name', $name)->update(['position' => $position]);
+        }
     }
 }

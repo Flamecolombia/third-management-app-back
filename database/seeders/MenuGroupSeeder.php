@@ -35,7 +35,7 @@ class MenuGroupSeeder extends Seeder
 
         MenuGroup::create([
             'name' => 'third',
-            'icon' => 'user',
+            'icon' => 'person',
             'caption' => 'Tercero',
             'position' => '3',
         ]);

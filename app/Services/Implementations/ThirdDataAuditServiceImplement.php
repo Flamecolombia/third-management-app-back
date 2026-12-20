@@ -78,10 +78,20 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 return $getAllStatus === 1 || $row->pendingItems > 0 || in_array($row->statusCode, ['PA', 'O']);
             })->values();
 
+            $scopeSummary = $this->scopeSummary($auditor);
             if ($rows->count() > 0) {
-                return response()->json(['data' => $rows], Response::HTTP_OK);
+                return response()->json([
+                    'data' => $rows,
+                    'scope' => $scopeSummary,
+                ], Response::HTTP_OK);
             }
-            return $this->error('No hay auditorías para mostrar', 'No tiene revisiones pendientes', Response::HTTP_NOT_FOUND);
+            return response()->json([
+                'message' => [[
+                    'text' => 'No hay auditorías para mostrar',
+                    'detail' => 'No tiene revisiones pendientes',
+                ]],
+                'scope' => $scopeSummary,
+            ], Response::HTTP_NOT_FOUND);
         } catch (\Throwable $e) {
             return $this->error('Se ha presentado un error al cargar sus auditorías', $e->getMessage(), Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -449,6 +459,23 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 bladeView: 'emails.thirdRegistrationStatus',
             );
         }
+    }
+
+    private function scopeSummary(?Auditor $auditor): array {
+        if (!$auditor) {
+            return [
+                'isRoot' => $this->isRoot(),
+                'forms' => [],
+                'supports' => [],
+                'thirdChecks' => [],
+            ];
+        }
+        return [
+            'isRoot' => $this->isRoot(),
+            'forms' => $auditor->forms()->pluck('forms.name')->values()->toArray(),
+            'supports' => $auditor->supports()->pluck('supports.name')->values()->toArray(),
+            'thirdChecks' => $auditor->thirdChecks()->pluck('third_checks.name')->values()->toArray(),
+        ];
     }
 
     private function error(string $text, string $detail, int $status) {

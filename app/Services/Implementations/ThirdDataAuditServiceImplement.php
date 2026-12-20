@@ -73,6 +73,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
 
             $rows = $query->get()->map(function ($row) use ($scope) {
                 $row->pendingItems = $this->pendingItemsCount((int) $row->id, $scope, $row->statusCode);
+                $row->overallSummary = $this->overallSummary((int) $row->id);
                 return $row;
             })->filter(function ($row) use ($getAllStatus) {
                 return $getAllStatus === 1 || $row->pendingItems > 0 || in_array($row->statusCode, ['PA', 'O']);

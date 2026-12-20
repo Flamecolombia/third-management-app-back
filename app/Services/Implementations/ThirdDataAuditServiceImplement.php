@@ -178,6 +178,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                     'forms' => $forms,
                     'supports' => $supports,
                     'thirdChecks' => $checks,
+                    'overallSummary' => $this->overallSummary($id),
                 ]
             ], Response::HTTP_OK);
         } catch (\Throwable $e) {
@@ -459,6 +460,38 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 bladeView: 'emails.thirdRegistrationStatus',
             );
         }
+    }
+
+    private function overallSummary(int $registrationId): array {
+        $items = [];
+        foreach (DB::table('forms_third_registrations')->where('third_registration', $registrationId)->pluck('form') as $formId) {
+            $items[] = ['form', (int) $formId];
+        }
+        foreach (DB::table('supports_third_registrations')->where('third_registration', $registrationId)->pluck('support') as $supportId) {
+            $items[] = ['support', (int) $supportId];
+        }
+        foreach (DB::table('third_checks_third_registrations')->where('third_registration', $registrationId)->pluck('third_check') as $checkId) {
+            $items[] = ['check', (int) $checkId];
+        }
+        $approved = 0;
+        $observed = 0;
+        $pending = 0;
+        foreach ($items as [$type, $itemId]) {
+            $latest = $this->latestReview($registrationId, $type, $itemId);
+            if ($latest && $latest->decision === 'A') {
+                $approved += 1;
+            } elseif ($latest && $latest->decision === 'O') {
+                $observed += 1;
+            } else {
+                $pending += 1;
+            }
+        }
+        return [
+            'total' => count($items),
+            'approved' => $approved,
+            'observed' => $observed,
+            'pending' => $pending,
+        ];
     }
 
     private function scopeSummary(?Auditor $auditor): array {

@@ -95,6 +95,7 @@
                                 ->orderBy('pg.position', 'ASC')
                                 ->get();
 
+                                
                                 $roles = $user->getRoleNames();
 
                                 $menu = collect($permissions)

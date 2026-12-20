@@ -16,8 +16,6 @@
             return[
                 'name' => 'required|min:4|max:40|unique:third_types,name,'.$this->data['id'],
                 'active' => 'required|boolean',
-                'auditors' => 'present|array',
-                'auditors.*' => 'integer|exists:auditors,id',
                 'thirdChecks' => 'present|array',
                 'thirdChecks.*' => 'integer|exists:third_checks,id',
                 'forms' => 'present|array',
@@ -35,9 +33,6 @@
                 'name.unique' => 'El nombre "'.$this->data['name'].'", ya existe',               
                 'name.min' => 'El nombre debe tener un mínimo de 4 caracteres',
                 'name.max' => 'El nombre debe tener un máximo de 40 caracteres',
-                'auditors.array' => 'Los auditores deben corresponder a una lista válida',
-                'auditors.*.integer' => 'Uno o mas de los auditores ingresados, tienen un tipo de dato inválido',
-                'auditors.*.exists' => 'Uno o mas de los auditores ingresados, no existe',
                 'thirdChecks.required' => 'Los chequeos de terceroson requeridos',
                 'thirdChecks.array' => 'Los chequeos de tercero deben corresponder a una lista válida',
                 'thirdChecks.*.integer' => 'Uno o mas de los chequeos de tercero ingresados, tienen un tipo de dato inválido',

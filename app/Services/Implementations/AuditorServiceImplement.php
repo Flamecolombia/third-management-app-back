@@ -62,6 +62,12 @@ class AuditorServiceImplement implements AuditorServiceInterface {
                         ->toArray();
                     });
                 }
+                // Chequeos siempre se devuelven para calcular el alcance informativo en el front.
+                $sql->each(function ($item) {
+                    $item->thirdChecks = $item->thirdChecks()
+                    ->pluck('third_checks.id')
+                    ->toArray();
+                });
                 return response()->json([
                     'data' => $sql,
                 ], Response::HTTP_OK);

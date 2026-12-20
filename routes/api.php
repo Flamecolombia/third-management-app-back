@@ -96,7 +96,7 @@ Route::group(['middleware' => 'auth:api' , "prefix" => "/tnsThirdTypeColumn"], f
 });
 
 Route::group(['middleware' => 'auth:api' , "prefix" => "/thirdType"], function () {
-    Route::get('/list/{thirdType}/{displayAll}/{getSpecific}/{getThirdChecks}/{getAuditors}/{getForms}/{getSupports}', [ThirdTypeController::class, 'list'])->middleware('permission:thirdType.list')->name('thirdType.list');
+    Route::get('/list/{thirdType}/{displayAll}/{getSpecific}/{getThirdChecks}/{getForms}/{getSupports}', [ThirdTypeController::class, 'list'])->middleware('permission:thirdType.list')->name('thirdType.list');
     Route::post('/create', [ThirdTypeController::class, 'create'])->middleware('permission:thirdType.create')->name('thirdType.create');
     Route::put('/update/{id}', [ThirdTypeController::class, 'update'])->middleware('permission:thirdType.update')->name('thirdType.update');
     Route::delete('/delete/{id}', [ThirdTypeController::class, 'delete'])->middleware('permission:thirdType.delete')->name('thirdType.delete');

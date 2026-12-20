@@ -8,7 +8,6 @@
             int $displayAll,
             int $getSpecific,
             int $getThirdCheks,
-            int $getAuditors,
             int $getForms,
             int $getSupports
         );

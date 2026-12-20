@@ -41,18 +41,6 @@ class ThirdRegistration extends Model
         return ['code'];
     }
 
-    public function auditors()
-    {
-        return $this->belongsToMany(
-            Auditor::class,
-            'auditors_third_registrations',
-            'third_registration',
-            'auditor'
-        )->select([
-            'auditors.id',
-        ]);
-    }
-
     public function forms()
     {
         return $this->belongsToMany(

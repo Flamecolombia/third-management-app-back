@@ -33,18 +33,6 @@ class ThirdType extends Model
         ]);
     }
 
-    public function auditors()
-    {
-        return $this->belongsToMany(
-            Auditor::class,
-            'auditors_third_types',
-            'third_type',
-            'auditor'
-        )->select([
-            'auditors.id',
-        ]);
-    }
-
     public function forms()
     {
         return $this->belongsToMany(

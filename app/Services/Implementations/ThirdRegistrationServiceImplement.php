@@ -8,7 +8,6 @@ use App\Validator\ThirdRegistrationValidator;
 use App\Traits\Commons;
 use Illuminate\Support\Facades\DB;
 use App\Models\{
-    AuditorThirdRegistration,
     FormThirdRegistration,
     FormThirdRegistrationValue,
     SupportThirdRegistration,
@@ -186,12 +185,6 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
                 'created_at' => NOW(),
             ])->toArray();
             ThirdTypeThirdRegistration::insert($thirdTypes);
-            $auditors = collect(array_unique($thirdRegistration['auditors']))->map(fn($value) => [
-                'third_registration' => $thirdRegistrationId,
-                'auditor' => $value,
-                'created_at' => NOW(),
-            ])->toArray();
-            AuditorThirdRegistration::insert($auditors);
             $supports = collect(array_unique($thirdRegistration['supports']))->map(fn($value) => [
                 'third_registration' => $thirdRegistrationId,
                 'support' => $value,
@@ -278,13 +271,6 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
                 ])->toArray();
                 ThirdTypeThirdRegistration::where('third_registration', $id)->delete();
                 ThirdTypeThirdRegistration::insert($thirdTypes);
-                $auditors = collect(array_unique($thirdRegistration['auditors']))->map(fn($value) => [
-                    'third_registration' => $id,
-                    'auditor' => $value,
-                    'created_at' => NOW(),
-                ])->toArray();
-                AuditorThirdRegistration::where('third_registration', $id)->delete();
-                AuditorThirdRegistration::insert($auditors);
                 $supports = collect(array_unique($thirdRegistration['supports']))->map(fn($value) => [
                     'third_registration' => $id,
                     'support' => $value,
@@ -350,7 +336,6 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
                     ], Response::HTTP_INTERNAL_SERVER_ERROR);
                 }
                 DB::beginTransaction();
-                AuditorThirdRegistration::where('third_registration', $id)->delete();
                 ThirdTypeThirdRegistration::where('third_registration', $id)->delete();
                 ThirdCheckThirdRegistration::where('third_registration', $id)->delete();
                 FormThirdRegistration::where('third_registration', $id)->delete();
@@ -417,9 +402,6 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
             if(!empty($sql)) {
                 $sql->thirdTypes = $sql->thirdTypes()
                     ->pluck('third_types.id')
-                    ->toArray();
-                $sql->auditors = $sql->auditors()
-                    ->pluck('auditors.id')
                     ->toArray();
                 $sql->forms = $sql->forms()
                     ->pluck('forms.id')

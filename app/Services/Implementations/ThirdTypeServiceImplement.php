@@ -8,7 +8,6 @@ use App\Validator\ThirdTypeValidator;
 use App\Traits\Commons;
 use Illuminate\Support\Facades\DB;
 use App\Models\{
-    AuditorThirdType,
     FormThirdType,
     ThirdType,
     SupportThirdType,
@@ -34,7 +33,6 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
         int $displayAll,
         int $getSpecific,
         int $getThirdCheks,
-        int $getAuditors,
         int $getForms,
         int $getSupports
     ){
@@ -58,13 +56,6 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
             ->get();
 
             if (count($sql) > 0){
-                if($getAuditors === 1) {
-                    $sql->each(function ($item) {
-                        $item->auditors = $item->auditors()
-                        ->pluck('auditors.id')
-                        ->toArray();
-                    });
-                }
                 if($getThirdCheks === 1) {
                     $sql->each(function ($item) {
                         $item->thirdChecks = $item->thirdChecks()
@@ -126,14 +117,6 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                 'active' => $thirdType['active']
             ]);
             $thirdTypeId = $query->id;
-            if(count($thirdType['auditors']) > 0) {
-                $auditors = collect(array_unique($thirdType['auditors']))->map(fn($value) => [
-                    'third_type' => $thirdTypeId ,
-                    'auditor' => $value,
-                    'created_at' => NOW(),
-                ])->toArray();
-                AuditorThirdType::insert($auditors);
-            }
             ThirdCheckThirdType::where('third_type', $thirdTypeId )->delete();
             if(count($thirdType['thirdChecks']) > 0) {
                 $thirdChecks = collect(array_unique($thirdType['thirdChecks']))->map(fn($value) => [
@@ -203,15 +186,6 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
                 $sql->name = $thirdType['name'];
                 $sql->active = $thirdType['active'];
                 $sql->save();
-                AuditorThirdType::where('third_type', $id)->delete();
-                if(count($thirdType['auditors']) > 0) {
-                    $auditors = collect(array_unique($thirdType['auditors']))->map(fn($value) => [
-                        'third_type' => $id,
-                        'auditor' => $value,
-                        'created_at' => NOW(),
-                    ])->toArray();
-                    AuditorThirdType::insert($auditors);
-                }
                 ThirdCheckThirdType::where('third_type', $id)->delete();
                 if(count($thirdType['thirdChecks']) > 0) {
                     $thirdChecks = collect(array_unique($thirdType['thirdChecks']))->map(fn($value) => [
@@ -286,7 +260,6 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
             if(!empty($sql)) {
                 DB::beginTransaction();
                 ThirdTypeTnsThirdTypeColumn::where('third_type', $id)->delete();
-                AuditorThirdType::where('third_type', $id)->delete();
                 ThirdCheckThirdType::where('third_type', $id)->delete();
                 FormThirdType::where('third_type', $id)->delete();
                 SupportThirdType::where('third_type', $id)->delete();
@@ -344,9 +317,6 @@ class ThirdTypeServiceImplement implements ThirdTypeServiceInterface {
             ->where('id', $id)   
             ->first();
             if(!empty($sql)) {
-                $sql->auditors = $sql->auditors()
-                    ->pluck('auditors.id')
-                    ->toArray();
                 $sql->thirdChecks = $sql->thirdChecks()
                     ->pluck('third_checks.id')
                     ->toArray();

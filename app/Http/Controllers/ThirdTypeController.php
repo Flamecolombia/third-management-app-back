@@ -20,7 +20,6 @@ class ThirdTypeController extends Controller
         int $displayAll,
         int $getSpecific,
         int $getThirdCheks,
-        int $getAuditors,
         int $getForms,
         int $getSupports
     ) {
@@ -29,7 +28,6 @@ class ThirdTypeController extends Controller
             $displayAll,
             $getSpecific,
             $getThirdCheks,
-            $getAuditors,
             $getForms,
             $getSupports
         );

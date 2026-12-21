@@ -439,18 +439,43 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
         }
         $reviews = ThirdDataAuditReview::from('third_data_audit_reviews as r')
             ->join('users as u', 'r.user', 'u.id')
+            ->leftJoin('forms as f', function ($join) {
+                $join->on('f.id', '=', 'r.item_id')->where('r.item_type', '=', 'form');
+            })
+            ->leftJoin('supports as s', function ($join) {
+                $join->on('s.id', '=', 'r.item_id')->where('r.item_type', '=', 'support');
+            })
+            ->leftJoin('third_checks as c', function ($join) {
+                $join->on('c.id', '=', 'r.item_id')->where('r.item_type', '=', 'check');
+            })
             ->where('r.third_registration', $registrationId)
             ->orderByDesc('r.id')
-            ->select('r.item_type', 'r.item_id', 'r.decision', 'r.observation', 'u.name as user')
+            ->select(
+                'r.item_type',
+                'r.item_id',
+                'r.decision',
+                'r.observation',
+                'u.name as user',
+                DB::raw('COALESCE(f.name, s.name, c.name) as itemName'),
+                DB::raw('DATE_FORMAT(r.created_at, "%d/%m/%Y %H:%i") as date')
+            )
             ->get();
+        $typeLabels = [
+            'form' => 'Formulario',
+            'support' => 'Soporte',
+            'check' => 'Chequeo',
+        ];
         $latest = [];
         foreach ($reviews as $review) {
             $key = $review->item_type.'-'.$review->item_id;
             if (!isset($latest[$key]) && $review->decision === 'O') {
                 $latest[$key] = [
                     'itemType' => $review->item_type,
+                    'itemTypeLabel' => $typeLabels[$review->item_type] ?? 'Ítem',
                     'itemId' => $review->item_id,
+                    'itemName' => $review->itemName,
                     'observation' => $review->observation,
+                    'date' => $review->date,
                     'user' => $review->user,
                 ];
             } elseif (!isset($latest[$key])) {

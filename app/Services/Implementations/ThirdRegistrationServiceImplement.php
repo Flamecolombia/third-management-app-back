@@ -49,6 +49,7 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
                 DB::Raw('CASE
                     WHEN tr.status = "I" THEN "INICIADO"
                     WHEN tr.status = "PA" THEN "PENDIENTE DE AUDITORÍA"
+                    WHEN tr.status = "EA" THEN "EN REVISIÓN"
                     WHEN tr.status = "O" THEN "OBSERVADO"
                     WHEN tr.status = "A" THEN "APROBADO"
                     WHEN tr.status = "C" THEN "CANCELADO"
@@ -60,7 +61,7 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
             })
             ->when($displayAll !== 1  , function ($query) {
                 return $query->where(function ($query) {
-                    $query->whereIn('tr.status', ['R', 'I', 'PA', 'O']);
+                    $query->whereIn('tr.status', ['R', 'I', 'PA', 'EA', 'O']);
                 });
             })
             ->get();
@@ -94,7 +95,7 @@ class ThirdRegistrationServiceImplement implements ThirdRegistrationServiceInter
     function create(array $thirdRegistration){
         try {
             $countCurrents = ThirdRegistration::where('nit', $thirdRegistration['nit'])
-            ->whereIn('status', ['I', 'PA', 'O'])
+            ->whereIn('status', ['I', 'PA', 'EA', 'O'])
             ->count();
             if ($countCurrents > 0) {
                 return response()->json([

@@ -36,6 +36,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                     'tr.status as statusCode',
                     DB::raw('CASE
                         WHEN tr.status = "PA" THEN "PENDIENTE DE AUDITORÍA"
+                        WHEN tr.status = "EA" THEN "EN REVISIÓN"
                         WHEN tr.status = "O" THEN "OBSERVADO"
                         WHEN tr.status = "A" THEN "APROBADO"
                         WHEN tr.status = "C" THEN "CANCELADO"
@@ -46,7 +47,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 )
                 ->join('thirds as t', 'tr.third', 't.id')
                 ->when($getAllStatus !== 1, function ($query) {
-                    return $query->whereIn('tr.status', ['PA', 'O']);
+                    return $query->whereIn('tr.status', ['PA', 'EA', 'O']);
                 })
                 ->orderBy('tr.updated_at', 'desc');
 
@@ -76,7 +77,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 $row->overallSummary = $this->overallSummary((int) $row->id);
                 return $row;
             })->filter(function ($row) use ($getAllStatus) {
-                return $getAllStatus === 1 || $row->pendingItems > 0 || in_array($row->statusCode, ['PA', 'O']);
+                return $getAllStatus === 1 || $row->pendingItems > 0 || in_array($row->statusCode, ['PA', 'EA', 'O']);
             })->values();
 
             $scopeSummary = $this->scopeSummary($auditor);
@@ -205,7 +206,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 return $this->error('Debe ingresar una observación', 'La observación es obligatoria al observar un ítem', Response::HTTP_BAD_REQUEST);
             }
             $registration = ThirdRegistration::find($registrationId);
-            if (!$registration || !in_array($registration->status, ['PA', 'O'])) {
+            if (!$registration || !in_array($registration->status, ['PA', 'EA', 'O'])) {
                 return $this->error('El alta no está disponible para auditoría', 'Solo se revisan altas pendientes u observadas', Response::HTTP_BAD_REQUEST);
             }
             if (!$this->itemBelongsToRegistration($registrationId, $itemType, $itemId)) {
@@ -215,7 +216,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
                 return $this->error('No puede revisar este ítem', 'El ítem no está en su alcance de auditoría', Response::HTTP_FORBIDDEN);
             }
             $latest = $this->latestReview($registrationId, $itemType, $itemId);
-            if ($latest && $latest->decision === 'A' && $registration->status === 'PA') {
+            if ($latest && $latest->decision === 'A' && in_array($registration->status, ['PA', 'EA'])) {
                 return $this->error('Este ítem ya fue aprobado', 'No es necesario revisarlo de nuevo', Response::HTTP_BAD_REQUEST);
             }
 
@@ -371,7 +372,7 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
         $pending = 0;
         foreach ($items as [$type, $itemId]) {
             $latest = $this->latestReview($registrationId, $type, (int) $itemId);
-            if (!$latest || ($status === 'PA' && $latest->decision === 'O') || ($status === 'O' && $latest->decision !== 'A')) {
+            if (!$latest || (in_array($status, ['PA', 'EA']) && $latest->decision === 'O') || ($status === 'O' && $latest->decision !== 'A')) {
                 $pending++;
             }
         }
@@ -411,11 +412,15 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
             $items[] = ['check', $checkId];
         }
         $hasObservation = false;
+        $hasApproval = false;
         $allApproved = count($items) > 0;
         foreach ($items as [$type, $itemId]) {
             $latest = $this->latestReview($registrationId, $type, (int) $itemId);
             if ($latest && $latest->decision === 'O') {
                 $hasObservation = true;
+            }
+            if ($latest && $latest->decision === 'A') {
+                $hasApproval = true;
             }
             if (!$latest || $latest->decision !== 'A') {
                 $allApproved = false;
@@ -426,6 +431,10 @@ class ThirdDataAuditServiceImplement implements ThirdDataAuditServiceInterface {
         }
         if ($allApproved) {
             return 'A';
+        }
+        // Hay revisiones en curso (al menos un ítem aprobado) pero aún faltan ítems por revisar.
+        if ($hasApproval) {
+            return 'EA';
         }
         return 'PA';
     }

@@ -50,6 +50,7 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
                     WHEN tr.status = "R" THEN "REGISTRADO"
                     WHEN tr.status = "I" THEN "INICIADO"
                     WHEN tr.status = "PA" THEN "PENDIENTE DE AUDITORÍA"
+                    WHEN tr.status = "EA" THEN "EN REVISIÓN"
                     WHEN tr.status = "O" THEN "OBSERVADO"
                     WHEN tr.status = "A" THEN "APROBADO"
                     WHEN tr.status = "C" THEN "CANCELADO"
@@ -267,6 +268,17 @@ class ThirdDataEntryProcessServiceImplement implements ThirdDataEntryProcessServ
             $id = $data['id'];
             $sql = $this->thirdRegistration::from('third_registrations')->find($id);
             if(!empty($sql)) {
+                // Solo se puede modificar la información en estado Iniciado u Observado.
+                if (!in_array($sql->status, ['I', 'O'])) {
+                    return response()->json([
+                        'message' => [
+                            [
+                                'text' => 'La información no puede modificarse en este momento',
+                                'detail' => 'El alta se encuentra en revisión de auditoría o ya fue finalizada'
+                            ]
+                        ]
+                    ], Response::HTTP_BAD_REQUEST);
+                }
                 $nit = $sql->nit;
                 $code = $sql->code;
                 $userId = Auth::guard('api')->id();
